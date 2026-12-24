@@ -2,13 +2,14 @@
 <html lang="ru" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ATLANT CRM" />
-  <meta name="theme-color" content="#0c0d10" />
+  <meta name="theme-color" content="#000000" />
   <link rel="manifest" href="manifest.json" />
-  <title>ATLANT — Личная CRM</title>
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <title>ATLANT CRM</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     tailwind.config = {
@@ -25,27 +26,53 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
     :root {
-      --bg-page: #f5f5f7;
-      --bg-surface: #ffffff;
-      --bg-elevated: #f0f1f4;
-      --text-primary: #111318;
-      --text-secondary: #687082;
-      --border-soft: rgba(17, 19, 24, 0.08);
-      --accent-solid: #181a20;
+      --bg-page: #f2f3f7;
+      --bg-surface: rgba(255, 255, 255, 0.88);
+      --bg-elevated: rgba(15, 17, 22, 0.05);
+      --text-primary: #0a0b0e;
+      --text-secondary: #636978;
+      --border-soft: rgba(10, 11, 14, 0.09);
+      --border-rim: rgba(255, 255, 255, 0.7);
+      --glass-header: rgba(242, 243, 247, 0.78);
+      --liquid-bg: rgba(255, 255, 255, 0.72);
+      --liquid-border: rgba(10, 11, 14, 0.12);
+      --liquid-pill: linear-gradient(180deg, rgba(10, 11, 14, 0.12) 0%, rgba(10, 11, 14, 0.06) 100%);
+      --liquid-pill-border: rgba(10, 11, 14, 0.14);
+      --accent-solid: #0a0b0e;
       --accent-text: #ffffff;
-      --glass-bg: rgba(245, 245, 247, 0.78);
+      --neon-white: #0a0b0e;
+      --neon-white-glow: 0 0 14px rgba(10, 11, 14, 0.12);
+      --neon-green: #16a34a;
+      --neon-green-glow: 0 0 14px rgba(22, 163, 74, 0.22);
+      --neon-orange: #ea580c;
+      --neon-orange-glow: 0 0 14px rgba(234, 88, 12, 0.22);
+      --neon-red: #dc2626;
+      --neon-red-glow: 0 0 14px rgba(220, 38, 38, 0.22);
     }
 
     html.dark {
-      --bg-page: #0c0d10;
-      --bg-surface: #14161b;
-      --bg-elevated: #1c1f26;
-      --text-primary: #eef0f4;
-      --text-secondary: #8b92a2;
-      --border-soft: rgba(255, 255, 255, 0.075);
-      --accent-solid: #eef0f4;
-      --accent-text: #0c0d10;
-      --glass-bg: rgba(12, 13, 16, 0.78);
+      --bg-page: #000000;
+      --bg-surface: rgba(16, 17, 20, 0.88);
+      --bg-elevated: rgba(255, 255, 255, 0.055);
+      --text-primary: #ffffff;
+      --text-secondary: #8a8f9e;
+      --border-soft: rgba(255, 255, 255, 0.09);
+      --border-rim: rgba(255, 255, 255, 0.11);
+      --glass-header: rgba(0, 0, 0, 0.72);
+      --liquid-bg: rgba(18, 19, 23, 0.66);
+      --liquid-border: rgba(255, 255, 255, 0.15);
+      --liquid-pill: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.08) 100%);
+      --liquid-pill-border: rgba(255, 255, 255, 0.26);
+      --accent-solid: #ffffff;
+      --accent-text: #000000;
+      --neon-white: #ffffff;
+      --neon-white-glow: 0 0 18px rgba(255, 255, 255, 0.32);
+      --neon-green: #30d158;
+      --neon-green-glow: 0 0 18px rgba(48, 209, 88, 0.38);
+      --neon-orange: #ff9f0a;
+      --neon-orange-glow: 0 0 18px rgba(255, 159, 10, 0.38);
+      --neon-red: #ff453a;
+      --neon-red-glow: 0 0 18px rgba(255, 69, 58, 0.38);
     }
 
     * {
@@ -61,17 +88,21 @@
       font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter', sans-serif;
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
-      transition: background-color 0.25s ease, color 0.25s ease;
+      min-height: 100%;
     }
 
-    /* Без зума на iPhone при фокусе в input */
+    /* Prevent iOS Safari zoom on inputs */
     input, select, textarea {
       font-size: 16px !important;
+      color: var(--text-primary);
     }
 
     .surface {
       background-color: var(--bg-surface);
       border: 1px solid var(--border-soft);
+      box-shadow: inset 0 1px 0 var(--border-rim);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
     }
 
     .elevated {
@@ -80,43 +111,147 @@
     }
 
     .glass-header {
-      background-color: var(--glass-bg);
-      backdrop-filter: blur(22px) saturate(160%);
-      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      background-color: var(--glass-header);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
       border-bottom: 1px solid var(--border-soft);
     }
 
-    .btn-primary {
+    .btn-neon-white {
       background-color: var(--accent-solid);
       color: var(--accent-text);
+      box-shadow: var(--neon-white-glow);
     }
 
-    .text-muted {
-      color: var(--text-secondary);
-    }
+    .text-muted { color: var(--text-secondary); }
+    .text-neon-white { color: var(--neon-white); text-shadow: var(--neon-white-glow); }
+    .text-neon-green { color: var(--neon-green); text-shadow: var(--neon-green-glow); }
+    .text-neon-orange { color: var(--neon-orange); text-shadow: var(--neon-orange-glow); }
+    .text-neon-red { color: var(--neon-red); text-shadow: var(--neon-red-glow); }
 
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* GPU Spring Micro-interactions */
+    .tap {
+      will-change: transform;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
+    .tap:active { transform: scale(0.95); }
 
     .lead-card {
-      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background-color 0.2s ease;
+      will-change: transform;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
     }
-    .lead-card:active {
-      transform: scale(0.992);
+    .lead-card:active { transform: scale(0.988); }
+
+    /* Liquid Glass Floating Tab Bar */
+    .liquid-dock-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      z-index: 40;
+      display: flex;
+      justify-content: center;
+      padding: 0 16px;
+      pointer-events: none;
     }
 
-    .tap {
-      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s ease, background-color 0.18s ease;
-    }
-    .tap:active {
-      transform: scale(0.95);
+    .liquid-dock {
+      pointer-events: auto;
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      width: 100%;
+      max-width: 340px;
+      height: 62px;
+      padding: 5px;
+      border-radius: 999px;
+      background: var(--liquid-bg);
+      border: 1px solid var(--liquid-border);
+      backdrop-filter: blur(30px) saturate(210%);
+      -webkit-backdrop-filter: blur(30px) saturate(210%);
+      box-shadow:
+        0 20px 48px rgba(0, 0, 0, 0.65),
+        inset 0 1px 1px rgba(255, 255, 255, 0.22),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.35);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
     }
 
+    .liquid-indicator {
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      height: calc(100% - 10px);
+      width: calc((100% - 10px) / 3);
+      border-radius: 999px;
+      background: var(--liquid-pill);
+      border: 1px solid var(--liquid-pill-border);
+      box-shadow:
+        0 0 22px rgba(255, 255, 255, 0.14),
+        inset 0 1px 1px rgba(255, 255, 255, 0.38),
+        inset 0 -1px 3px rgba(0, 0, 0, 0.2);
+      will-change: transform;
+      transition: transform 0.42s cubic-bezier(0.32, 1.28, 0.52, 1);
+      pointer-events: none;
+    }
+
+    .liquid-indicator.dragging {
+      transition: none;
+    }
+
+    .liquid-tab-btn {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      transition: color 0.22s ease, transform 0.18s ease;
+    }
+
+    .liquid-tab-btn.active {
+      color: var(--text-primary);
+    }
+
+    .liquid-tab-btn.active svg {
+      filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.45));
+    }
+
+    html:not(.dark) .liquid-tab-btn.active svg {
+      filter: none;
+    }
+
+    /* Tab view transition */
+    .tab-view {
+      display: none;
+      animation: tabFadeIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tab-view.active {
+      display: block;
+    }
+    @keyframes tabFadeIn {
+      from { opacity: 0; transform: translate3d(0, 8px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    /* Bottom safe spacing above Liquid Dock */
+    .pb-dock {
+      padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+    }
+
+    /* Modals */
     .modal-backdrop {
       opacity: 0;
       pointer-events: none;
@@ -127,21 +262,62 @@
       pointer-events: auto;
     }
     .modal-panel {
-      transform: translateY(30px) scale(0.985);
-      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+      transform: translate3d(0, 32px, 0) scale(0.985);
+      will-change: transform;
+      transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .modal-backdrop.open .modal-panel {
-      transform: translateY(0) scale(1);
+      transform: translate3d(0, 0, 0) scale(1);
     }
 
     .safe-bottom {
       padding-bottom: max(1.1rem, env(safe-area-inset-bottom));
     }
 
-    .pb-fab {
-      padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+    /* Progress ring animation */
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.35s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
     }
 
+    /* Splash Screen */
+    #atlant-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #000000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #atlant-splash.hidden-splash {
+      opacity: 0;
+      transform: scale(1.06);
+      pointer-events: none;
+    }
+    #splash-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .splash-brand {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      pointer-events: none;
+      animation: splashTextIn 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes splashTextIn {
+      0% { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.94); letter-spacing: 0.42em; }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); letter-spacing: 0.28em; }
+    }
+
+    /* Toast */
     @keyframes toastIn {
       from { opacity: 0; transform: translate(-50%, 16px) scale(0.96); }
       to { opacity: 1; transform: translate(-50%, 0) scale(1); }
@@ -151,40 +327,47 @@
     }
   </style>
 </head>
-<body class="min-h-screen">
+<body>
 
-  <!-- Sticky Header -->
+  <!-- ATLANT Animated Earth-Zoom Splash Screen -->
+  <div id="atlant-splash" title="Нажмите, чтобы пропустить">
+    <canvas id="splash-canvas"></canvas>
+    <div class="splash-brand px-6">
+      <div class="text-white text-3xl sm:text-4xl font-bold tracking-[0.28em] pl-[0.28em]" style="text-shadow: 0 0 28px rgba(255,255,255,0.55), 0 0 60px rgba(255,255,255,0.22);">
+        ATLANT
+      </div>
+      <div class="mt-2.5 text-[11px] uppercase tracking-[0.38em] pl-[0.38em] text-white/60 font-medium">
+        CRM ECOSYSTEM
+      </div>
+    </div>
+    <div class="absolute bottom-10 z-10 text-[10px] tracking-[0.25em] uppercase text-white/30">
+      Тапните для пропуска
+    </div>
+  </div>
+
+  <!-- Sticky Top Header -->
   <header class="sticky top-0 z-30 glass-header">
     <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-2xl btn-primary flex items-center justify-center shadow-sm shrink-0">
-          <span class="font-bold text-sm tracking-tight">A</span>
+        <div id="header-avatar" class="w-9 h-9 rounded-full btn-neon-white flex items-center justify-center shrink-0 overflow-hidden font-bold text-sm tracking-tight">
+          A
         </div>
         <div class="min-w-0">
-          <h1 class="text-[15px] sm:text-base font-semibold tracking-tight leading-tight truncate">ATLANT</h1>
-          <p class="text-[11px] text-muted leading-tight truncate flex items-center gap-1.5" id="header-subtitle">
-            <span>База лидов</span>
-          </p>
+          <div class="flex items-center gap-2">
+            <h1 class="text-[15px] sm:text-base font-bold tracking-[0.12em] uppercase leading-tight truncate">ATLANT</h1>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full elevated text-muted tracking-wider uppercase">CRM</span>
+          </div>
+          <p class="text-[11px] text-muted leading-tight truncate mt-0.5" id="header-subtitle">База пуста</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <button type="button" id="btn-theme-toggle" title="Сменить тему" class="tap w-10 h-10 rounded-full surface flex items-center justify-center text-muted hover:opacity-80">
-          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
-          <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
-        </button>
-
-        <button type="button" id="btn-view-toggle" title="Вид: Карточки / Таблица" class="tap hidden sm:inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full surface text-sm font-medium">
-          <i data-lucide="table" class="w-4 h-4 text-muted" id="view-toggle-icon"></i>
+        <button type="button" id="btn-view-toggle" title="Карточки / Таблица" class="tap hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full surface text-xs font-medium">
+          <i data-lucide="table" class="w-3.5 h-3.5 text-muted" id="view-toggle-icon"></i>
           <span id="view-toggle-label">Таблица</span>
         </button>
 
-        <button type="button" id="btn-open-db" class="tap inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full surface text-sm font-medium">
-          <i data-lucide="database" class="w-4 h-4 text-muted"></i>
-          <span class="hidden sm:inline">База</span>
-        </button>
-
-        <button type="button" id="btn-add-top" class="tap hidden sm:inline-flex items-center gap-1.5 h-10 px-4 rounded-full btn-primary text-sm font-medium shadow-sm">
+        <button type="button" id="btn-add-top" class="tap inline-flex items-center gap-1.5 h-9 px-3.5 sm:px-4 rounded-full btn-neon-white text-xs sm:text-sm font-semibold">
           <i data-lucide="plus" class="w-4 h-4"></i>
           <span>Лид</span>
         </button>
@@ -192,120 +375,397 @@
     </div>
   </header>
 
-  <!-- Main Content -->
-  <main class="max-w-5xl mx-auto px-4 pt-4 pb-fab space-y-4">
+  <!-- Main Workspace -->
+  <main class="max-w-5xl mx-auto px-4 pt-4 pb-dock">
 
-    <!-- KPI Cards -->
-    <section class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-      <div class="surface rounded-3xl p-4">
-        <div class="flex items-center justify-between text-xs text-muted mb-1.5">
-          <span>Всего лидов</span>
-          <i data-lucide="users" class="w-3.5 h-3.5 opacity-60"></i>
+    <!-- ==================== TAB 1: LEADS ==================== -->
+    <div id="tab-leads" class="tab-view active space-y-4">
+
+      <!-- Bento Goal & KPI Widgets -->
+      <section class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+        <!-- Widget 1: Revenue Goal % -->
+        <button type="button" id="widget-revenue-goal" class="tap text-left surface rounded-[26px] p-3.5 sm:p-4 flex flex-col justify-between relative overflow-hidden">
+          <div class="flex items-start justify-between gap-2 w-full">
+            <div class="min-w-0">
+              <div class="text-[11px] font-medium text-muted">Цель выручки</div>
+              <div class="text-lg sm:text-xl font-bold tracking-tight mt-0.5 truncate" id="kpi-sum">0 ₽</div>
+            </div>
+            <div class="relative w-11 h-11 shrink-0 flex items-center justify-center">
+              <svg class="w-11 h-11" viewBox="0 0 44 44">
+                <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="3.5"></circle>
+                <circle id="ring-revenue" class="progress-ring-circle" cx="22" cy="22" r="18" fill="none" stroke="#30d158" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="113.1"></circle>
+              </svg>
+              <span id="kpi-revenue-pct" class="absolute text-[10px] font-bold">0%</span>
+            </div>
+          </div>
+          <div class="text-[11px] text-muted mt-2 truncate" id="kpi-revenue-target-label">План: 500 000 ₽</div>
+        </button>
+
+        <!-- Widget 2: Leads Goal % -->
+        <button type="button" id="widget-leads-goal" class="tap text-left surface rounded-[26px] p-3.5 sm:p-4 flex flex-col justify-between relative overflow-hidden">
+          <div class="flex items-start justify-between gap-2 w-full">
+            <div class="min-w-0">
+              <div class="text-[11px] font-medium text-muted">Цель по лидам</div>
+              <div class="text-lg sm:text-xl font-bold tracking-tight mt-0.5" id="kpi-total">0</div>
+            </div>
+            <div class="relative w-11 h-11 shrink-0 flex items-center justify-center">
+              <svg class="w-11 h-11" viewBox="0 0 44 44">
+                <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="3.5"></circle>
+                <circle id="ring-leads" class="progress-ring-circle" cx="22" cy="22" r="18" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="113.1"></circle>
+              </svg>
+              <span id="kpi-leads-pct" class="absolute text-[10px] font-bold">0%</span>
+            </div>
+          </div>
+          <div class="mt-2 h-1.5 w-full rounded-full overflow-hidden flex elevated" id="kpi-bar"></div>
+        </button>
+
+        <!-- Widget 3: Warm (Orange Neon) -->
+        <div class="surface rounded-[26px] p-3.5 sm:p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-[11px] font-semibold text-neon-orange">
+            <span>Тепло</span>
+            <i data-lucide="flame" class="w-3.5 h-3.5"></i>
+          </div>
+          <div class="text-lg sm:text-xl font-bold tracking-tight mt-1 truncate" id="kpi-warm-sum">0 ₽</div>
+          <div class="flex items-center justify-between text-[11px] text-muted mt-1.5">
+            <span id="kpi-warm-count">0 лидов</span>
+            <span id="kpi-warm-share" class="font-semibold text-neon-orange">0%</span>
+          </div>
         </div>
-        <div class="text-2xl font-semibold tracking-tight" id="kpi-total">0</div>
-        <div class="mt-2.5 h-1.5 w-full rounded-full overflow-hidden flex elevated" id="kpi-bar"></div>
-      </div>
 
-      <div class="surface rounded-3xl p-4">
-        <div class="flex items-center justify-between text-xs text-muted mb-1.5">
-          <span>Сумма базы</span>
-          <i data-lucide="wallet" class="w-3.5 h-3.5 opacity-60"></i>
+        <!-- Widget 4: Process (Green Neon) -->
+        <div class="surface rounded-[26px] p-3.5 sm:p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-[11px] font-semibold text-neon-green">
+            <span>Процесс</span>
+            <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+          </div>
+          <div class="text-lg sm:text-xl font-bold tracking-tight mt-1 truncate" id="kpi-process-sum">0 ₽</div>
+          <div class="flex items-center justify-between text-[11px] text-muted mt-1.5">
+            <span id="kpi-process-count">0 лидов</span>
+            <span id="kpi-process-share" class="font-semibold text-neon-green">0%</span>
+          </div>
         </div>
-        <div class="text-2xl font-semibold tracking-tight truncate" id="kpi-sum">0 ₽</div>
-        <div class="text-[11px] text-muted mt-1 truncate" id="kpi-avg">Средний: 0 ₽</div>
-      </div>
+      </section>
 
-      <div class="surface rounded-3xl p-4">
-        <div class="flex items-center justify-between text-xs text-amber-600 dark:text-amber-300/80 mb-1.5">
-          <span>Тёплые</span>
-          <i data-lucide="flame" class="w-3.5 h-3.5 opacity-80"></i>
+      <!-- Search & Sort -->
+      <section class="space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-muted absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              type="search"
+              id="search-input"
+              placeholder="Поиск: название, телефон, адрес, проект..."
+              class="w-full h-12 pl-11 pr-10 rounded-full surface placeholder:text-[#6f7585] focus:outline-none focus:ring-2 focus:ring-white/20 transition"
+            />
+            <button type="button" id="btn-clear-search" class="hidden tap absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full elevated text-muted flex items-center justify-center">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <div class="relative shrink-0">
+            <select id="sort-select" class="w-full sm:w-52 h-12 pl-4 pr-10 rounded-full surface text-sm font-medium focus:outline-none focus:ring-2 focus:ring-white/20 appearance-none cursor-pointer">
+              <option value="newest">Сначала новые</option>
+              <option value="price-desc">Цена: по убыванию</option>
+              <option value="price-asc">Цена: по возрастанию</option>
+              <option value="name-asc">По названию (А–Я)</option>
+              <option value="status">По воронке</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-muted absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
         </div>
-        <div class="text-2xl font-semibold tracking-tight truncate" id="kpi-warm-sum">0 ₽</div>
-        <div class="text-[11px] text-muted mt-1" id="kpi-warm-count">0 лидов</div>
-      </div>
 
-      <div class="surface rounded-3xl p-4">
-        <div class="flex items-center justify-between text-xs text-indigo-600 dark:text-indigo-300/80 mb-1.5">
-          <span>В процессе</span>
-          <i data-lucide="zap" class="w-3.5 h-3.5 opacity-80"></i>
+        <!-- Status Filter Chips -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5" id="status-filters"></div>
+      </section>
+
+      <!-- Leads List -->
+      <section id="leads-container" class="space-y-3"></section>
+
+      <!-- Empty State -->
+      <section id="empty-state" class="hidden surface rounded-[28px] p-9 text-center">
+        <div class="w-12 h-12 rounded-full elevated text-muted flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="inbox" class="w-5 h-5"></i>
         </div>
-        <div class="text-2xl font-semibold tracking-tight truncate" id="kpi-process-sum">0 ₽</div>
-        <div class="text-[11px] text-muted mt-1" id="kpi-process-count">0 лидов</div>
-      </div>
-    </section>
+        <h3 class="text-base font-semibold mb-1" id="empty-title">База чиста</h3>
+        <p class="text-sm text-muted max-w-sm mx-auto mb-5" id="empty-desc">Добавьте первого лида или загрузите базу списком в разделе «Профиль».</p>
+        <div class="flex flex-wrap items-center justify-center gap-2.5">
+          <button type="button" id="btn-empty-add" class="tap inline-flex items-center gap-1.5 h-11 px-5 rounded-full btn-neon-white text-sm font-semibold">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Добавить лида</span>
+          </button>
+          <button type="button" id="btn-empty-reset-filter" class="hidden tap inline-flex items-center gap-1.5 h-11 px-4 rounded-full surface text-sm font-medium">
+            Сбросить фильтры
+          </button>
+        </div>
+      </section>
+    </div>
 
-    <!-- Search & Sort -->
-    <section class="space-y-3">
-      <div class="flex flex-col sm:flex-row gap-2.5">
-        <div class="relative flex-1">
-          <i data-lucide="search" class="w-4 h-4 text-muted absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-          <input
-            type="search"
-            id="search-input"
-            placeholder="Поиск по названию, телефону, адресу..."
-            class="w-full h-12 pl-11 pr-10 rounded-2xl surface placeholder:text-[#7a8292] focus:outline-none focus:ring-2 focus:ring-slate-500/25 transition"
-          />
-          <button type="button" id="btn-clear-search" class="hidden tap absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full elevated text-muted flex items-center justify-center">
-            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+    <!-- ==================== TAB 2: GOALS & ANALYTICS ==================== -->
+    <div id="tab-goals" class="tab-view space-y-4">
+      <!-- Hero Goal Progress Card -->
+      <section class="surface rounded-[28px] p-5 space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] uppercase tracking-widest text-muted font-semibold">Главная цель</div>
+            <h2 class="text-xl font-bold mt-0.5" id="goals-hero-title">Выполнение плана</h2>
+          </div>
+          <button type="button" id="btn-goto-goal-settings" class="tap h-9 px-3.5 rounded-full elevated text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+            <span>Настроить</span>
           </button>
         </div>
 
-        <div class="relative shrink-0">
-          <select id="sort-select" class="w-full sm:w-52 h-12 pl-4 pr-10 rounded-2xl surface text-sm font-medium focus:outline-none focus:ring-2 focus:ring-slate-500/25 appearance-none cursor-pointer">
-            <option value="newest">Сначала новые</option>
-            <option value="price-desc">Цена: дороже</option>
-            <option value="price-asc">Цена: дешевле</option>
-            <option value="name-asc">По названию (А–Я)</option>
-            <option value="status">По воронке</option>
-          </select>
-          <i data-lucide="chevron-down" class="w-4 h-4 text-muted absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <!-- Revenue Goal Bar -->
+        <div class="elevated rounded-3xl p-4 space-y-2.5">
+          <div class="flex items-end justify-between gap-2">
+            <div>
+              <div class="text-xs text-muted">Выручка (<span id="goal-mode-label">вся база</span>)</div>
+              <div class="text-2xl font-bold tracking-tight mt-0.5" id="goals-rev-current">0 ₽</div>
+            </div>
+            <div class="text-right">
+              <div class="text-2xl font-bold" id="goals-rev-pct-big">0%</div>
+              <div class="text-[11px] text-muted" id="goals-rev-target">Цель: 500 000 ₽</div>
+            </div>
+          </div>
+          <div class="h-2.5 w-full rounded-full overflow-hidden bg-white/10">
+            <div id="goals-rev-bar" class="h-full rounded-full transition-all duration-700" style="width: 0%; background: #30d158; box-shadow: 0 0 14px rgba(48,209,88,0.5);"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-muted">
+            <span id="goals-rev-left">Осталось: 500 000 ₽</span>
+            <span id="goals-avg-deal">Средний чек: 0 ₽</span>
+          </div>
         </div>
-      </div>
 
-      <!-- Status Chips -->
-      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5" id="status-filters"></div>
-    </section>
+        <!-- Leads & Conversion Goals -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="elevated rounded-3xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-muted">Объём базы лидов</span>
+              <span class="text-sm font-bold" id="goals-count-pct">0%</span>
+            </div>
+            <div class="text-lg font-bold" id="goals-count-val">0 / 50</div>
+            <div class="h-2 w-full rounded-full overflow-hidden bg-white/10">
+              <div id="goals-count-bar" class="h-full rounded-full transition-all duration-700" style="width: 0%; background: #ffffff; box-shadow: 0 0 12px rgba(255,255,255,0.45);"></div>
+            </div>
+          </div>
 
-    <!-- Leads Container -->
-    <section id="leads-container" class="space-y-3"></section>
+          <div class="elevated rounded-3xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-muted">Конверсия в «Тепло + Процесс»</span>
+              <span class="text-sm font-bold text-neon-orange" id="goals-conv-pct">0%</span>
+            </div>
+            <div class="text-lg font-bold" id="goals-conv-val">0 активных</div>
+            <div class="h-2 w-full rounded-full overflow-hidden bg-white/10">
+              <div id="goals-conv-bar" class="h-full rounded-full transition-all duration-700" style="width: 0%; background: #ff9f0a; box-shadow: 0 0 12px rgba(255,159,10,0.45);"></div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-    <!-- Empty State -->
-    <section id="empty-state" class="hidden surface rounded-3xl p-10 text-center">
-      <div class="w-12 h-12 rounded-2xl elevated text-muted flex items-center justify-center mx-auto mb-3">
-        <i data-lucide="inbox" class="w-5 h-5"></i>
-      </div>
-      <h3 class="text-base font-semibold mb-1" id="empty-title">Лидов пока нет</h3>
-      <p class="text-sm text-muted max-w-sm mx-auto mb-5" id="empty-desc">Добавьте первого клиента или вставьте список через «База».</p>
-      <div class="flex flex-wrap items-center justify-center gap-2.5">
-        <button type="button" id="btn-empty-add" class="tap inline-flex items-center gap-1.5 h-11 px-5 rounded-full btn-primary text-sm font-medium">
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          <span>Добавить лида</span>
-        </button>
-        <button type="button" id="btn-empty-reset-filter" class="hidden tap inline-flex items-center gap-1.5 h-11 px-4 rounded-full surface text-sm font-medium">
-          Сбросить фильтры
-        </button>
-      </div>
-    </section>
+      <!-- Funnel Stages Breakdown -->
+      <section class="surface rounded-[28px] p-5 space-y-3.5">
+        <div class="text-xs uppercase tracking-widest text-muted font-semibold">Воронка по статусам</div>
+        <div id="funnel-breakdown" class="space-y-3"></div>
+      </section>
+
+      <!-- Upcoming Contacts -->
+      <section class="surface rounded-[28px] p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="text-xs uppercase tracking-widest text-muted font-semibold">Ближайшие контакты</div>
+          <span class="text-[11px] text-muted" id="reminders-count">0</span>
+        </div>
+        <div id="reminders-list" class="space-y-2"></div>
+      </section>
+    </div>
+
+    <!-- ==================== TAB 3: PROFILE & SYSTEM ==================== -->
+    <div id="tab-profile" class="tab-view space-y-4">
+      <!-- Profile Card -->
+      <section class="surface rounded-[28px] p-5 space-y-4">
+        <div class="flex items-center gap-4">
+          <label for="profile-avatar-input" class="tap cursor-pointer relative w-16 h-16 rounded-full btn-neon-white flex items-center justify-center overflow-hidden shrink-0 text-xl font-bold">
+            <span id="profile-avatar-preview">A</span>
+            <span class="absolute inset-0 bg-black/40 opacity-0 hover:opacity-100 flex items-center justify-center transition">
+              <i data-lucide="camera" class="w-5 h-5 text-white"></i>
+            </span>
+          </label>
+          <input type="file" id="profile-avatar-input" accept="image/*" class="hidden" />
+          <div class="min-w-0 flex-1">
+            <div class="text-lg font-bold truncate" id="profile-display-name">Пользователь</div>
+            <div class="text-xs text-muted truncate" id="profile-display-role">ATLANT Ecosystem</div>
+            <div class="mt-1.5 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full elevated">
+              <span class="w-1.5 h-1.5 rounded-full" id="profile-sync-dot" style="background: #30d158; box-shadow: 0 0 8px #30d158;"></span>
+              <span id="profile-sync-text">Локальное хранилище</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div>
+            <label for="profile-name-input" class="block text-[11px] font-medium text-muted mb-1">Имя в профиле</label>
+            <input type="text" id="profile-name-input" placeholder="Ваше имя" class="w-full h-11 px-3.5 rounded-2xl elevated focus:outline-none focus:ring-2 focus:ring-white/20" />
+          </div>
+          <div>
+            <label for="profile-role-input" class="block text-[11px] font-medium text-muted mb-1">Проект / Должность</label>
+            <input type="text" id="profile-role-input" placeholder="ATLANT Ecosystem" class="w-full h-11 px-3.5 rounded-2xl elevated focus:outline-none focus:ring-2 focus:ring-white/20" />
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" id="btn-remove-avatar" class="hidden tap text-xs text-neon-red font-medium px-3 py-2 rounded-full elevated">Убрать фото</button>
+          <button type="button" id="btn-save-profile" class="tap ml-auto h-10 px-5 rounded-full btn-neon-white text-xs font-semibold">Сохранить профиль</button>
+        </div>
+      </section>
+
+      <!-- Goal Configuration -->
+      <section class="surface rounded-[28px] p-5 space-y-3.5" id="section-goal-settings">
+        <div class="text-xs uppercase tracking-widest text-muted font-semibold flex items-center gap-2">
+          <i data-lucide="target" class="w-4 h-4 text-neon-green"></i>
+          <span>Цели и виджеты</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label for="goal-revenue-input" class="block text-[11px] font-medium text-muted mb-1">Цель выручки (₽)</label>
+            <input type="number" id="goal-revenue-input" min="1000" step="1000" inputmode="numeric" class="w-full h-11 px-3.5 rounded-2xl elevated focus:outline-none focus:ring-2 focus:ring-white/20" />
+          </div>
+          <div>
+            <label for="goal-leads-input" class="block text-[11px] font-medium text-muted mb-1">Цель по лидам (шт)</label>
+            <input type="number" id="goal-leads-input" min="1" step="1" inputmode="numeric" class="w-full h-11 px-3.5 rounded-2xl elevated focus:outline-none focus:ring-2 focus:ring-white/20" />
+          </div>
+          <div>
+            <label for="goal-mode-select" class="block text-[11px] font-medium text-muted mb-1">Считать выручку по</label>
+            <select id="goal-mode-select" class="w-full h-11 px-3.5 rounded-2xl elevated focus:outline-none text-sm">
+              <option value="all">Всей базе</option>
+              <option value="active">Тепло + Процесс</option>
+              <option value="warm">Только Тепло</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end">
+          <button type="button" id="btn-save-goals" class="tap h-10 px-5 rounded-full btn-neon-white text-xs font-semibold">Применить цели</button>
+        </div>
+      </section>
+
+      <!-- Backend / Supabase Sync -->
+      <section class="surface rounded-[28px] p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="text-xs uppercase tracking-widest text-muted font-semibold flex items-center gap-2">
+            <i data-lucide="cloud" class="w-4 h-4 text-neon-white"></i>
+            <span>Свой бэкенд / Supabase</span>
+          </div>
+          <span id="sync-status-badge" class="text-[11px] text-muted">Локально</span>
+        </div>
+        <p class="text-xs text-muted leading-relaxed">
+          Укажите URL вашего REST API (GET возвращает массив JSON, POST сохраняет массив) или endpoint Supabase Edge Function.
+        </p>
+        <input type="url" id="backend-url-input" placeholder="https://api.example.com/leads" class="w-full h-11 px-3.5 rounded-2xl elevated text-sm focus:outline-none" />
+        <input type="password" id="backend-token-input" placeholder="API Key / Bearer-токен (опционально)" class="w-full h-11 px-3.5 rounded-2xl elevated text-sm focus:outline-none" />
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <button type="button" id="btn-save-backend" class="tap h-10 rounded-full btn-neon-white text-xs font-semibold">Сохранить</button>
+          <button type="button" id="btn-pull-backend" class="tap h-10 rounded-full elevated text-xs font-semibold">Загрузить</button>
+          <button type="button" id="btn-push-backend" class="tap h-10 rounded-full elevated text-xs font-semibold">Отправить</button>
+        </div>
+      </section>
+
+      <!-- Bulk Import & Backups -->
+      <section class="surface rounded-[28px] p-5 space-y-4">
+        <div class="text-xs uppercase tracking-widest text-muted font-semibold">База данных</div>
+
+        <div class="space-y-2">
+          <label for="bulk-import-text" class="block text-xs font-medium text-muted">Быстрый импорт списком в «Холод»</label>
+          <p class="text-[11px] text-muted">Формат: <span class="font-mono px-1.5 py-0.5 rounded elevated">Название | Телефон | Адрес | Ссылка | Цена</span></p>
+          <textarea id="bulk-import-text" rows="3" placeholder="Компания 1 | +79000000000 | Город, ул. 1 | https://site.ru | 50000" class="w-full px-3.5 py-2.5 rounded-2xl elevated focus:outline-none resize-none"></textarea>
+          <button type="button" id="btn-run-bulk-import" class="tap w-full h-11 rounded-full btn-neon-white text-xs font-semibold flex items-center justify-center gap-2">
+            <i data-lucide="list-plus" class="w-4 h-4"></i>
+            <span>Импортировать список</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button type="button" id="btn-export-csv" class="tap h-11 px-3 rounded-2xl elevated text-xs font-semibold flex items-center justify-center gap-2">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-neon-green"></i>
+            <span>Скачать CSV</span>
+          </button>
+          <button type="button" id="btn-export-json" class="tap h-11 px-3 rounded-2xl elevated text-xs font-semibold flex items-center justify-center gap-2">
+            <i data-lucide="download" class="w-4 h-4 text-neon-white"></i>
+            <span>Бэкап JSON</span>
+          </button>
+        </div>
+
+        <label for="import-json-input" class="tap cursor-pointer w-full h-11 px-3 rounded-2xl border border-dashed flex items-center justify-center gap-2 text-xs font-semibold text-muted" style="border-color: var(--border-soft);">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>Восстановить базу из JSON</span>
+        </label>
+        <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" />
+      </section>
+
+      <!-- Interface & Ecosystem Preferences -->
+      <section class="surface rounded-[28px] p-5 space-y-3">
+        <div class="text-xs uppercase tracking-widest text-muted font-semibold">Интерфейс ATLANT</div>
+
+        <div class="flex items-center justify-between gap-3 py-1">
+          <div>
+            <div class="text-sm font-medium">OLED Чёрная тема</div>
+            <div class="text-[11px] text-muted">Фирменный стиль #000000 + неон</div>
+          </div>
+          <button type="button" id="btn-theme-toggle" class="tap h-9 px-4 rounded-full elevated text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="moon" class="w-3.5 h-3.5 hidden dark:block text-neon-white"></i>
+            <i data-lucide="sun" class="w-3.5 h-3.5 block dark:hidden text-neon-orange"></i>
+            <span id="theme-toggle-text">Тёмная</span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 py-1 border-t" style="border-color: var(--border-soft);">
+          <div>
+            <div class="text-sm font-medium">Заставка ATLANT</div>
+            <div class="text-[11px] text-muted">Анимация Земли при запуске</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btn-replay-splash" class="tap h-9 px-3.5 rounded-full elevated text-xs font-semibold">Показать</button>
+            <button type="button" id="btn-toggle-splash-pref" class="tap h-9 px-3.5 rounded-full elevated text-xs font-semibold">Вкл</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 pt-3 border-t" style="border-color: var(--border-soft);">
+          <div>
+            <div class="text-sm font-medium text-neon-red">Очистить все лиды</div>
+            <div class="text-[11px] text-muted">Удалить все записи с устройства</div>
+          </div>
+          <button type="button" id="btn-ask-clear-all" class="tap h-9 px-4 rounded-full text-xs font-semibold text-neon-red" style="background: rgba(255,69,58,0.12); border: 1px solid rgba(255,69,58,0.28);">
+            Очистить
+          </button>
+        </div>
+      </section>
+    </div>
   </main>
 
-  <!-- Mobile Floating Button -->
-  <button
-    type="button"
-    id="btn-fab-add"
-    aria-label="Новый лид"
-    class="tap sm:hidden fixed right-4 z-30 h-14 px-5 rounded-full btn-primary shadow-xl flex items-center gap-2 font-medium text-sm"
-    style="bottom: max(1.25rem, env(safe-area-inset-bottom));"
-  >
-    <i data-lucide="plus" class="w-5 h-5"></i>
-    <span>Новый лид</span>
-  </button>
+  <!-- Floating Liquid Glass Bottom Navigation -->
+  <nav class="liquid-dock-wrap" aria-label="Навигация">
+    <div class="liquid-dock" id="liquid-dock">
+      <div class="liquid-indicator" id="liquid-indicator"></div>
 
-  <!-- Lead Modal -->
-  <div id="lead-modal" class="modal-backdrop fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
-    <div class="modal-panel surface w-full sm:max-w-lg rounded-t-[28px] sm:rounded-[28px] shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <button type="button" class="liquid-tab-btn active" data-tab="leads" data-index="0">
+        <i data-lucide="layers" class="w-5 h-5"></i>
+        <span>Лиды</span>
+      </button>
+
+      <button type="button" class="liquid-tab-btn" data-tab="goals" data-index="1">
+        <i data-lucide="target" class="w-5 h-5"></i>
+        <span>Цели</span>
+      </button>
+
+      <button type="button" class="liquid-tab-btn" data-tab="profile" data-index="2">
+        <i data-lucide="user" class="w-5 h-5"></i>
+        <span>Профиль</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Add / Edit Lead Modal -->
+  <div id="lead-modal" class="modal-backdrop fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4">
+    <div class="modal-panel surface w-full sm:max-w-lg rounded-t-[30px] sm:rounded-[30px] shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
       <div class="px-5 pt-4 pb-3 border-b flex items-center justify-between shrink-0" style="border-color: var(--border-soft);">
         <div>
-          <h2 class="text-lg font-semibold tracking-tight" id="modal-title">Новый лид</h2>
+          <h2 class="text-lg font-bold tracking-tight" id="modal-title">Новый лид</h2>
           <p class="text-xs text-muted">Обязательно только название</p>
         </div>
         <button type="button" id="btn-close-lead-modal" class="tap w-9 h-9 rounded-full elevated text-muted flex items-center justify-center">
@@ -317,45 +777,45 @@
         <input type="hidden" id="field-id" />
 
         <div>
-          <label class="block text-[11px] font-medium text-muted uppercase tracking-wider mb-2">Статус</label>
+          <label class="block text-[11px] font-semibold text-muted uppercase tracking-wider mb-2">Статус</label>
           <div class="grid grid-cols-4 gap-2" id="modal-status-picker"></div>
         </div>
 
         <div>
-          <label for="field-name" class="block text-xs font-medium text-muted mb-1.5">Название / Имя *</label>
-          <input type="text" id="field-name" required placeholder="Кофейня Зерно или Иван" class="w-full h-11 px-3.5 rounded-2xl elevated focus:outline-none focus:ring-2 focus:ring-slate-500/30" />
+          <label for="field-name" class="block text-xs font-medium text-muted mb-1.5">Название компании / Имя *</label>
+          <input type="text" id="field-name" required placeholder="Название компании или имя" class="w-full h-11 px-3.5 rounded-2xl elevated focus:outline-none focus:ring-2 focus:ring-white/25" />
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label for="field-phone" class="block text-xs font-medium text-muted mb-1.5">Телефон</label>
-            <input type="tel" id="field-phone" placeholder="+7 (999) 123-45-67" class="w-full h-11 px-3.5 rounded-2xl elevated focus:outline-none focus:ring-2 focus:ring-slate-500/30" />
+            <input type="tel" id="field-phone" placeholder="+7 (___) ___-__-__" class="w-full h-11 px-3.5 rounded-2xl elevated focus:outline-none focus:ring-2 focus:ring-white/25" />
           </div>
           <div>
-            <label for="field-price" class="block text-xs font-medium text-muted mb-1.5">Цена (₽)</label>
-            <input type="number" id="field-price" min="0" step="any" inputmode="numeric" placeholder="45000" class="w-full h-11 px-3.5 rounded-2xl elevated focus:outline-none focus:ring-2 focus:ring-slate-500/30" />
+            <label for="field-price" class="block text-xs font-medium text-muted mb-1.5">Цена / Бюджет (₽)</label>
+            <input type="number" id="field-price" min="0" step="any" inputmode="numeric" placeholder="0" class="w-full h-11 px-3.5 rounded-2xl elevated focus:outline-none focus:ring-2 focus:ring-white/25" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label for="field-project" class="block text-xs font-medium text-muted mb-1.5">Проект / Услуга</label>
-            <input type="text" id="field-project" placeholder="Сайт, дизайн, трафик..." class="w-full h-11 px-3.5 rounded-2xl elevated focus:outline-none focus:ring-2 focus:ring-slate-500/30" />
+            <input type="text" id="field-project" placeholder="Описание услуги или проекта" class="w-full h-11 px-3.5 rounded-2xl elevated focus:outline-none focus:ring-2 focus:ring-white/25" />
           </div>
           <div>
             <label for="field-next-contact" class="block text-xs font-medium text-muted mb-1.5">Дата контакта</label>
-            <input type="date" id="field-next-contact" class="w-full h-11 px-3.5 rounded-2xl elevated focus:outline-none focus:ring-2 focus:ring-slate-500/30" />
+            <input type="date" id="field-next-contact" class="w-full h-11 px-3.5 rounded-2xl elevated focus:outline-none focus:ring-2 focus:ring-white/25" />
           </div>
         </div>
 
         <div>
           <label for="field-address" class="block text-xs font-medium text-muted mb-1.5">Адрес</label>
-          <input type="text" id="field-address" placeholder="Москва, ул. Покровка, 18" class="w-full h-11 px-3.5 rounded-2xl elevated focus:outline-none focus:ring-2 focus:ring-slate-500/30" />
+          <input type="text" id="field-address" placeholder="Город, улица, дом" class="w-full h-11 px-3.5 rounded-2xl elevated focus:outline-none focus:ring-2 focus:ring-white/25" />
         </div>
 
         <div>
           <label for="field-links" class="block text-xs font-medium text-muted mb-1.5">Ссылки (через запятую или с новой строки)</label>
-          <textarea id="field-links" rows="2" placeholder="https://site.ru, @telegram" class="w-full px-3.5 py-2.5 rounded-2xl elevated focus:outline-none focus:ring-2 focus:ring-slate-500/30 resize-none"></textarea>
+          <textarea id="field-links" rows="2" placeholder="https://..., @username" class="w-full px-3.5 py-2.5 rounded-2xl elevated focus:outline-none focus:ring-2 focus:ring-white/25 resize-none"></textarea>
         </div>
 
         <div class="rounded-2xl elevated p-3.5 space-y-2.5">
@@ -364,7 +824,7 @@
               <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
               <span>Файл проекта</span>
             </label>
-            <label for="field-file-input" class="tap cursor-pointer inline-flex items-center gap-1 text-xs font-medium px-3 py-1.5 rounded-full surface">
+            <label for="field-file-input" class="tap cursor-pointer inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-full surface">
               <i data-lucide="upload" class="w-3 h-3"></i>
               <span>Выбрать</span>
             </label>
@@ -377,139 +837,65 @@
               <span class="text-xs font-medium truncate" id="file-preview-name"></span>
               <span class="text-[11px] text-muted shrink-0" id="file-preview-size"></span>
             </div>
-            <button type="button" id="btn-remove-file" class="text-xs text-rose-400 font-medium px-2 py-1 rounded-lg">Убрать</button>
+            <button type="button" id="btn-remove-file" class="text-xs text-neon-red font-semibold px-2 py-1 rounded-lg">Убрать</button>
           </div>
 
-          <input type="text" id="field-file-url" placeholder="Или ссылка на файл (Диск, Figma...)" class="w-full h-10 px-3 rounded-xl surface text-sm focus:outline-none" />
-          <p class="text-[11px] text-muted">До 1.5 МБ сохраняется прямо в базе. Тяжёлые файлы — ссылкой.</p>
+          <input type="text" id="field-file-url" placeholder="Или ссылка на файл (облако, Figma...)" class="w-full h-10 px-3 rounded-xl surface text-sm focus:outline-none" />
+          <p class="text-[11px] text-muted">Файлы до 1.5 МБ сохраняются в базе, тяжёлые — ссылкой.</p>
         </div>
 
         <div>
           <label for="field-notes" class="block text-xs font-medium text-muted mb-1.5">Заметки</label>
-          <textarea id="field-notes" rows="3" placeholder="Итоги звонка, детали сделки..." class="w-full px-3.5 py-2.5 rounded-2xl elevated focus:outline-none focus:ring-2 focus:ring-slate-500/30 resize-none"></textarea>
+          <textarea id="field-notes" rows="3" placeholder="Комментарий, итоги звонка..." class="w-full px-3.5 py-2.5 rounded-2xl elevated focus:outline-none focus:ring-2 focus:ring-white/25 resize-none"></textarea>
         </div>
       </form>
 
       <div class="px-5 py-3.5 border-t flex items-center justify-between gap-2.5 shrink-0 safe-bottom" style="border-color: var(--border-soft);">
-        <button type="button" id="btn-delete-in-modal" class="hidden tap h-11 px-4 rounded-full text-rose-500 bg-rose-500/10 font-medium text-sm inline-flex items-center gap-1.5">
+        <button type="button" id="btn-delete-in-modal" class="hidden tap h-11 px-4 rounded-full text-neon-red font-semibold text-sm inline-flex items-center gap-1.5" style="background: rgba(255,69,58,0.12);">
           <i data-lucide="trash-2" class="w-4 h-4"></i>
           <span>Удалить</span>
         </button>
         <div class="flex items-center gap-2 ml-auto">
           <button type="button" id="btn-cancel-lead-modal" class="tap h-11 px-4 rounded-full elevated text-sm font-medium">Отмена</button>
-          <button type="submit" form="lead-form" class="tap h-11 px-5 rounded-full btn-primary font-medium text-sm shadow-sm">Сохранить</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Database & Custom Backend Sync Modal -->
-  <div id="db-modal" class="modal-backdrop fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
-    <div class="modal-panel surface w-full sm:max-w-lg rounded-t-[28px] sm:rounded-[28px] shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
-      <div class="px-5 pt-4 pb-3 border-b flex items-center justify-between shrink-0" style="border-color: var(--border-soft);">
-        <div>
-          <h2 class="text-lg font-semibold tracking-tight">База и синхронизация</h2>
-          <p class="text-xs text-muted">Импорт, бэкапы и свой бэкенд</p>
-        </div>
-        <button type="button" id="btn-close-db-modal" class="tap w-9 h-9 rounded-full elevated text-muted flex items-center justify-center">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-
-      <div class="overflow-y-auto px-5 py-4 space-y-5 flex-1 safe-bottom">
-        <!-- Custom Backend Sync -->
-        <div class="rounded-2xl elevated p-4 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-muted flex items-center gap-1.5">
-              <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
-              Свой бэкенд (REST API)
-            </span>
-            <span id="sync-status-badge" class="text-[11px] text-muted">Локально</span>
-          </div>
-          <p class="text-xs text-muted leading-relaxed">
-            Укажи URL своего API (GET возвращает массив лидов JSON, POST сохраняет массив). Можно подключить свой сервер, Cloudflare Worker, Supabase или Google Apps Script.
-          </p>
-          <input type="url" id="backend-url-input" placeholder="https://my-api.example.com/leads" class="w-full h-10 px-3 rounded-xl surface text-sm focus:outline-none" />
-          <input type="password" id="backend-token-input" placeholder="Bearer-токен / ключ (если нужен)" class="w-full h-10 px-3 rounded-xl surface text-sm focus:outline-none" />
-          <div class="grid grid-cols-3 gap-2 pt-1">
-            <button type="button" id="btn-save-backend" class="tap h-9 rounded-xl btn-primary text-xs font-medium">Сохранить</button>
-            <button type="button" id="btn-pull-backend" class="tap h-9 rounded-xl surface text-xs font-medium">Загрузить</button>
-            <button type="button" id="btn-push-backend" class="tap h-9 rounded-xl surface text-xs font-medium">Отправить</button>
-          </div>
-        </div>
-
-        <!-- Bulk Import -->
-        <div class="space-y-2">
-          <label for="bulk-import-text" class="block text-xs font-semibold text-muted uppercase tracking-wider">Быстрый импорт списком</label>
-          <p class="text-xs text-muted">Формат: <span class="font-mono px-1 py-0.5 rounded elevated">Название | Телефон | Адрес | Ссылка | Цена</span></p>
-          <textarea id="bulk-import-text" rows="3" placeholder="Барбершоп Топ | +79991112233 | ул. Ленина 5 | https://top.ru | 35000" class="w-full px-3.5 py-2.5 rounded-2xl elevated focus:outline-none resize-none"></textarea>
-          <button type="button" id="btn-run-bulk-import" class="tap w-full h-11 rounded-full btn-primary text-sm font-medium flex items-center justify-center gap-2">
-            <i data-lucide="list-plus" class="w-4 h-4"></i>
-            <span>Добавить в «Холод»</span>
-          </button>
-        </div>
-
-        <!-- Export / Backup -->
-        <div class="border-t pt-4 space-y-2.5" style="border-color: var(--border-soft);">
-          <div class="text-xs font-semibold text-muted uppercase tracking-wider">Экспорт и бэкап</div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <button type="button" id="btn-export-csv" class="tap h-11 px-3 rounded-2xl elevated text-sm font-medium flex items-center justify-center gap-2">
-              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-500"></i>
-              <span>CSV</span>
-            </button>
-            <button type="button" id="btn-export-json" class="tap h-11 px-3 rounded-2xl elevated text-sm font-medium flex items-center justify-center gap-2">
-              <i data-lucide="download" class="w-4 h-4 text-sky-400"></i>
-              <span>JSON</span>
-            </button>
-          </div>
-          <label for="import-json-input" class="tap cursor-pointer w-full h-11 px-3 rounded-2xl border border-dashed flex items-center justify-center gap-2 text-sm font-medium text-muted" style="border-color: var(--border-soft);">
-            <i data-lucide="upload" class="w-4 h-4"></i>
-            <span>Восстановить из JSON</span>
-          </label>
-          <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" />
-        </div>
-
-        <div class="border-t pt-4 flex items-center justify-between gap-3" style="border-color: var(--border-soft);">
-          <button type="button" id="btn-restore-demo" class="tap h-10 px-4 rounded-full elevated text-xs font-medium text-muted">
-            Демо-данные
-          </button>
-          <button type="button" id="btn-ask-clear-all" class="tap h-10 px-4 rounded-full text-xs font-medium text-rose-500 bg-rose-500/10">
-            Очистить базу
-          </button>
+          <button type="submit" form="lead-form" class="tap h-11 px-5 rounded-full btn-neon-white font-semibold text-sm">Сохранить</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- Confirm Modal -->
-  <div id="confirm-modal" class="modal-backdrop fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="confirm-modal" class="modal-backdrop fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
     <div class="modal-panel surface w-full max-w-sm rounded-[28px] shadow-2xl p-5 space-y-4">
       <div class="flex items-start gap-3">
-        <div class="w-10 h-10 rounded-2xl bg-rose-500/10 text-rose-500 flex items-center justify-center shrink-0">
+        <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-neon-red" style="background: rgba(255,69,58,0.14);">
           <i data-lucide="alert-triangle" class="w-5 h-5"></i>
         </div>
         <div>
-          <h3 class="text-base font-semibold" id="confirm-title">Удалить?</h3>
+          <h3 class="text-base font-bold" id="confirm-title">Удалить?</h3>
           <p class="text-sm text-muted mt-0.5" id="confirm-text">Это действие нельзя отменить.</p>
         </div>
       </div>
       <div class="flex items-center justify-end gap-2">
         <button type="button" id="btn-confirm-cancel" class="tap h-10 px-4 rounded-full elevated text-sm font-medium">Отмена</button>
-        <button type="button" id="btn-confirm-ok" class="tap h-10 px-4 rounded-full bg-rose-600 text-white text-sm font-medium">Удалить</button>
+        <button type="button" id="btn-confirm-ok" class="tap h-10 px-4 rounded-full text-white text-sm font-semibold" style="background: #ff453a; box-shadow: 0 0 18px rgba(255,69,58,0.4);">Удалить</button>
       </div>
     </div>
   </div>
 
   <!-- Toast -->
-  <div id="toast-container" class="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
+  <div id="toast-container" class="fixed bottom-24 sm:bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
 
   <script>
     (function () {
-      const STORAGE_KEY = 'atlant_crm_v2_leads';
-      const VIEW_KEY = 'atlant_crm_v2_view';
-      const THEME_KEY = 'atlant_crm_v2_theme';
-      const BACKEND_KEY = 'atlant_crm_v2_backend';
+      const STORAGE_KEY = 'atlant_crm_v3_leads';
+      const VIEW_KEY = 'atlant_crm_v3_view';
+      const THEME_KEY = 'atlant_crm_v3_theme';
+      const BACKEND_KEY = 'atlant_crm_v3_backend';
+      const PROFILE_KEY = 'atlant_crm_v3_profile';
+      const GOALS_KEY = 'atlant_crm_v3_goals';
+      const SPLASH_KEY = 'atlant_crm_v3_splash';
 
+      // ATLANT Neon Palette: Black (#000000) + White / Green / Orange / Red Neon
       const STATUSES = {
         cold: {
           key: 'cold',
@@ -517,10 +903,10 @@
           short: 'Холод',
           emoji: '❄️',
           order: 1,
-          pillClass: 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/20',
-          activeFilterClass: 'bg-sky-600/90 text-white border-sky-500/50',
-          barColor: '#5fa4d4',
-          ringClass: 'ring-sky-500/40 border-sky-500/40 bg-sky-500/12 text-sky-700 dark:text-sky-200'
+          color: '#ffffff',
+          glow: 'rgba(255, 255, 255, 0.35)',
+          pillStyle: 'background: rgba(255,255,255,0.12); color: var(--neon-white); border-color: rgba(255,255,255,0.28); box-shadow: 0 0 12px rgba(255,255,255,0.14);',
+          activeChipStyle: 'background: var(--accent-solid); color: var(--accent-text); border-color: transparent; box-shadow: var(--neon-white-glow);'
         },
         process: {
           key: 'process',
@@ -528,10 +914,10 @@
           short: 'Процесс',
           emoji: '⚡',
           order: 2,
-          pillClass: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/20',
-          activeFilterClass: 'bg-indigo-600/90 text-white border-indigo-500/50',
-          barColor: '#7c82d8',
-          ringClass: 'ring-indigo-500/40 border-indigo-500/40 bg-indigo-500/12 text-indigo-700 dark:text-indigo-200'
+          color: '#30d158',
+          glow: 'rgba(48, 209, 88, 0.42)',
+          pillStyle: 'background: rgba(48,209,88,0.14); color: var(--neon-green); border-color: rgba(48,209,88,0.34); box-shadow: 0 0 12px rgba(48,209,88,0.18);',
+          activeChipStyle: 'background: #30d158; color: #000000; border-color: #30d158; box-shadow: 0 0 18px rgba(48,209,88,0.45);'
         },
         warm: {
           key: 'warm',
@@ -539,10 +925,10 @@
           short: 'Тепло',
           emoji: '🔥',
           order: 3,
-          pillClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20',
-          activeFilterClass: 'bg-amber-600/85 text-white border-amber-500/50',
-          barColor: '#c99352',
-          ringClass: 'ring-amber-500/40 border-amber-500/40 bg-amber-500/12 text-amber-700 dark:text-amber-200'
+          color: '#ff9f0a',
+          glow: 'rgba(255, 159, 10, 0.42)',
+          pillStyle: 'background: rgba(255,159,10,0.14); color: var(--neon-orange); border-color: rgba(255,159,10,0.34); box-shadow: 0 0 12px rgba(255,159,10,0.18);',
+          activeChipStyle: 'background: #ff9f0a; color: #000000; border-color: #ff9f0a; box-shadow: 0 0 18px rgba(255,159,10,0.45);'
         },
         frozen: {
           key: 'frozen',
@@ -550,75 +936,292 @@
           short: 'Мороз',
           emoji: '🧊',
           order: 4,
-          pillClass: 'bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-500/20',
-          activeFilterClass: 'bg-slate-600 text-white border-slate-500/50',
-          barColor: '#697282',
-          ringClass: 'ring-slate-500/40 border-slate-500/40 bg-slate-500/15 text-slate-700 dark:text-slate-200'
+          color: '#ff453a',
+          glow: 'rgba(255, 69, 58, 0.42)',
+          pillStyle: 'background: rgba(255,69,58,0.14); color: var(--neon-red); border-color: rgba(255,69,58,0.34); box-shadow: 0 0 12px rgba(255,69,58,0.18);',
+          activeChipStyle: 'background: #ff453a; color: #ffffff; border-color: #ff453a; box-shadow: 0 0 18px rgba(255,69,58,0.45);'
         }
       };
 
       const STATUS_ORDER = ['cold', 'process', 'warm', 'frozen'];
+      const TAB_ORDER = ['leads', 'goals', 'profile'];
 
-      const DEMO_LEADS = [
-        {
-          id: 'demo-1',
-          name: 'Кофейня «Зерно & Молоко»',
-          status: 'warm',
-          phone: '+7 (916) 482-19-30',
-          address: 'Москва, ул. Покровка, 18',
-          links: 'https://zernomoloko.ru, https://t.me/zernomoloko',
-          price: 85000,
-          project: 'Сайт-меню + онлайн-заказ',
-          fileUrl: 'https://figma.com/file/demo-coffee-brief',
-          fileData: null,
-          nextContact: '2026-12-26',
-          notes: 'Владелец Алексей посмотрел КП, всё понравилось. Ждём согласования сметы в пятницу.',
-          createdAt: Date.now() - 1000 * 60 * 60 * 3
-        },
-        {
-          id: 'demo-2',
-          name: 'Барбершоп «Север»',
-          status: 'process',
-          phone: '+7 (925) 704-55-12',
-          address: 'Санкт-Петербург, Невский пр., 104',
-          links: 'https://sever-barber.ru',
-          price: 45000,
-          project: 'Таргет + упаковка карточек на картах',
-          fileUrl: '',
-          fileData: null,
-          nextContact: '2026-12-27',
-          notes: 'Отправил презентацию в WhatsApp, созвон завтра в 12:00.',
-          createdAt: Date.now() - 1000 * 60 * 60 * 12
-        },
-        {
-          id: 'demo-3',
-          name: 'Студия ремонта «Контур»',
-          status: 'cold',
-          phone: '+7 (903) 311-88-40',
-          address: 'Москва, Кутузовский пр., 36',
-          links: 'https://kontur-remont.ru, @kontur_stroy',
-          price: 120000,
-          project: 'Лендинг под квиз + CRM',
-          fileUrl: '',
-          fileData: null,
-          nextContact: '',
-          notes: 'Нашли на картах, старый сайт не адаптирован под телефон.',
-          createdAt: Date.now() - 1000 * 60 * 60 * 24
-        }
-      ];
-
+      // State (completely clean, zero hardcoded personal data)
       let leads = [];
       let filterStatus = 'all';
       let searchQuery = '';
       let sortBy = 'newest';
       let viewMode = 'cards';
+      let activeTab = 'leads';
       let editingFileData = null;
       let modalSelectedStatus = 'cold';
       let pendingConfirmCallback = null;
       let lastDeletedLead = null;
       let toastTimer = null;
-      let backendConfig = { url: '', token: '' };
 
+      let backendConfig = { url: '', token: '' };
+      let profile = { name: 'Пользователь', role: 'ATLANT Ecosystem', avatar: '' };
+      let goals = { revenueTarget: 500000, leadsTarget: 50, mode: 'all' };
+      let splashEnabled = true;
+
+      // ==================== SPLASH ANIMATION (3D Earth Zoom) ====================
+      let splashRaf = null;
+      function runSplashAnimation(forceShow) {
+        const splash = document.getElementById('atlant-splash');
+        if (!forceShow && !splashEnabled) {
+          splash.classList.add('hidden-splash');
+          splash.style.display = 'none';
+          return;
+        }
+
+        splash.style.display = 'flex';
+        splash.classList.remove('hidden-splash');
+        const canvas = document.getElementById('splash-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let w = window.innerWidth;
+        let h = window.innerHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Generate starfield
+        const stars = Array.from({ length: 110 }, () => ({
+          x: (Math.random() - 0.5) * w * 1.6,
+          y: (Math.random() - 0.5) * h * 1.6,
+          z: Math.random() * 1.4 + 0.2,
+          r: Math.random() * 1.3 + 0.3
+        }));
+
+        // Generate Earth globe surface dots (Fibonacci sphere)
+        const N = 260;
+        const globePts = [];
+        const golden = Math.PI * (3 - Math.sqrt(5));
+        for (let i = 0; i < N; i++) {
+          const y = 1 - (i / (N - 1)) * 2;
+          const radius = Math.sqrt(1 - y * y);
+          const theta = golden * i;
+          const x = Math.cos(theta) * radius;
+          const z = Math.sin(theta) * radius;
+          // Subtle clustering to evoke continents
+          const nVal = Math.sin(x * 3.1 + y * 2.2) * Math.cos(z * 2.7 - y * 1.9);
+          globePts.push({ x, y, z, bright: nVal > 0.05 });
+        }
+
+        const startTime = performance.now();
+        const duration = 2100;
+        let finished = false;
+
+        function finishSplash() {
+          if (finished) return;
+          finished = true;
+          if (splashRaf) cancelAnimationFrame(splashRaf);
+          splash.classList.add('hidden-splash');
+          setTimeout(() => { splash.style.display = 'none'; }, 600);
+        }
+
+        splash.onclick = finishSplash;
+
+        function draw(now) {
+          if (finished) return;
+          const elapsed = now - startTime;
+          const t = Math.min(elapsed / duration, 1);
+          // Smooth exponential zoom-in curve
+          const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          const zoomBoost = t > 0.72 ? Math.pow((t - 0.72) / 0.28, 2.2) * 2.6 : 0;
+
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(0, 0, w, h);
+
+          const cx = w / 2;
+          const cy = h / 2;
+
+          // Draw stars accelerating outward on zoom
+          for (let i = 0; i < stars.length; i++) {
+            const s = stars[i];
+            const scale = 1 + ease * 0.5 + zoomBoost * s.z;
+            const sx = cx + s.x * scale;
+            const sy = cy + s.y * scale;
+            if (sx < -10 || sx > w + 10 || sy < -10 || sy > h + 10) continue;
+            ctx.fillStyle = 'rgba(255,255,255,' + (0.2 + 0.5 * (1 / s.z) * (1 - t * 0.35)).toFixed(2) + ')';
+            ctx.beginPath();
+            ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Earth radius zooms smoothly toward camera
+          const baseR = Math.min(w, h) * 0.21;
+          const R = baseR * (0.72 + ease * 0.65 + zoomBoost * 1.45);
+          const rotY = elapsed * 0.00075;
+          const rotX = 0.24;
+
+          // Outer atmospheric white-neon halo
+          const grad = ctx.createRadialGradient(cx, cy, R * 0.78, cx, cy, R * 1.38);
+          grad.addColorStop(0, 'rgba(255,255,255,0.03)');
+          grad.addColorStop(0.58, 'rgba(255,255,255,0.14)');
+          grad.addColorStop(0.74, 'rgba(48,209,88,0.07)');
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(cx, cy, R * 1.38, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Dark planet core + crisp white-neon rim
+          ctx.fillStyle = 'rgba(4, 5, 8, 0.88)';
+          ctx.beginPath();
+          ctx.arc(cx, cy, R, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.arc(cx, cy, R, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Subtle orbital meridian rings
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+          ctx.lineWidth = 0.8;
+          for (let m = 0; m < 4; m++) {
+            const angle = rotY + (m * Math.PI) / 4;
+            const rx = Math.abs(Math.cos(angle)) * R;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, Math.max(2, rx), R, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // Latitude lines
+          for (let lat = -0.6; lat <= 0.61; lat += 0.3) {
+            const ly = cy + lat * R;
+            const lr = Math.sqrt(Math.max(0, 1 - lat * lat)) * R;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy + lat * R * 0.96, lr, lr * 0.22, 0, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // 3D Globe Points
+          const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+          const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+          for (let i = 0; i < globePts.length; i++) {
+            const p = globePts[i];
+            const x1 = p.x * cosY - p.z * sinY;
+            const z1 = p.x * sinY + p.z * cosY;
+            const y2 = p.y * cosX - z1 * sinX;
+            const z2 = p.y * sinX + z1 * cosX;
+            if (z2 < -0.08) continue;
+            const alpha = Math.max(0, (z2 + 0.1) * (p.bright ? 0.92 : 0.28));
+            const px = cx + x1 * R;
+            const py = cy + y2 * R;
+            ctx.fillStyle = p.bright
+              ? 'rgba(255,255,255,' + alpha.toFixed(2) + ')'
+              : 'rgba(180,195,215,' + (alpha * 0.6).toFixed(2) + ')';
+            ctx.beginPath();
+            ctx.arc(px, py, p.bright ? 1.8 : 1.0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (t < 1) {
+            splashRaf = requestAnimationFrame(draw);
+          } else {
+            finishSplash();
+          }
+        }
+
+        splashRaf = requestAnimationFrame(draw);
+      }
+
+      // ==================== LIQUID GLASS TAB NAVIGATION (SPRING + DRAG) ====================
+      function initLiquidDock() {
+        const dock = document.getElementById('liquid-dock');
+        const indicator = document.getElementById('liquid-indicator');
+        const btns = Array.from(dock.querySelectorAll('.liquid-tab-btn'));
+
+        let isDragging = false;
+        let dragMoved = false;
+        let startX = 0;
+        let currentIndex = 0;
+
+        function setIndicatorByIndex(idx, instant) {
+          currentIndex = Math.max(0, Math.min(2, idx));
+          if (instant) indicator.classList.add('dragging');
+          else indicator.classList.remove('dragging');
+          indicator.style.transform = 'translate3d(' + (currentIndex * 100) + '%, 0, 0)';
+        }
+
+        function switchTab(tabKey) {
+          const idx = TAB_ORDER.indexOf(tabKey);
+          if (idx === -1) return;
+          activeTab = tabKey;
+          setIndicatorByIndex(idx, false);
+          btns.forEach((b, i) => b.classList.toggle('active', i === idx));
+          TAB_ORDER.forEach(t => {
+            const view = document.getElementById('tab-' + t);
+            if (view) view.classList.toggle('active', t === tabKey);
+          });
+          if (tabKey === 'goals') renderGoalsTab();
+          if (tabKey === 'profile') renderProfileTab();
+          lucide.createIcons();
+        }
+
+        window.__switchAtlantTab = switchTab;
+
+        btns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (dragMoved) return;
+            switchTab(btn.getAttribute('data-tab'));
+          });
+        });
+
+        // Smooth pointer drag across Liquid Glass tabs
+        dock.addEventListener('pointerdown', e => {
+          isDragging = true;
+          dragMoved = false;
+          startX = e.clientX;
+          dock.setPointerCapture(e.pointerId);
+        });
+
+        dock.addEventListener('pointermove', e => {
+          if (!isDragging) return;
+          const dx = e.clientX - startX;
+          if (Math.abs(dx) > 6) dragMoved = true;
+          if (!dragMoved) return;
+
+          const rect = dock.getBoundingClientRect();
+          const innerW = rect.width - 10;
+          const slotW = innerW / 3;
+          const relX = e.clientX - rect.left - 5 - slotW / 2;
+          const clamped = Math.max(-slotW * 0.08, Math.min(innerW - slotW * 0.92, relX));
+          const pct = (clamped / slotW) * 100;
+
+          indicator.classList.add('dragging');
+          indicator.style.transform = 'translate3d(' + pct.toFixed(2) + '%, 0, 0) scale(1.04, 0.96)';
+
+          const nearest = Math.max(0, Math.min(2, Math.round(clamped / slotW)));
+          btns.forEach((b, i) => b.classList.toggle('active', i === nearest));
+        });
+
+        function endDrag(e) {
+          if (!isDragging) return;
+          isDragging = false;
+          indicator.classList.remove('dragging');
+          if (dragMoved) {
+            const rect = dock.getBoundingClientRect();
+            const innerW = rect.width - 10;
+            const slotW = innerW / 3;
+            const relX = e.clientX - rect.left - 5 - slotW / 2;
+            const targetIdx = Math.max(0, Math.min(2, Math.round(relX / slotW)));
+            switchTab(TAB_ORDER[targetIdx]);
+            setTimeout(() => { dragMoved = false; }, 60);
+          } else {
+            setIndicatorByIndex(TAB_ORDER.indexOf(activeTab), false);
+          }
+        }
+
+        dock.addEventListener('pointerup', endDrag);
+        dock.addEventListener('pointercancel', endDrag);
+      }
+
+      // ==================== STORAGE & PREFS ====================
       function initTheme() {
         const saved = localStorage.getItem(THEME_KEY);
         if (saved === 'light') {
@@ -626,11 +1229,21 @@
         } else {
           document.documentElement.classList.add('dark');
         }
+        updateThemeUI();
+      }
+
+      function updateThemeUI() {
+        const isDark = document.documentElement.classList.contains('dark');
+        const txt = document.getElementById('theme-toggle-text');
+        if (txt) txt.textContent = isDark ? 'Тёмная' : 'Светлая';
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', isDark ? '#000000' : '#f2f3f7');
       }
 
       function toggleTheme() {
         const isDark = document.documentElement.classList.toggle('dark');
         localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+        updateThemeUI();
       }
 
       function loadLeads() {
@@ -641,52 +1254,59 @@
             if (Array.isArray(parsed)) return parsed;
           }
         } catch (e) {}
-        return DEMO_LEADS.map(item => Object.assign({}, item));
+        return [];
       }
 
       function saveLeads() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(leads));
         } catch (e) {
-          showToast('Не удалось сохранить (файл слишком большой)', true);
+          showToast('Не удалось сохранить (слишком большой файл)', true);
         }
-        if (backendConfig.url) {
-          pushToBackend(true);
-        }
+        if (backendConfig.url) pushToBackend(true);
       }
 
-      function loadBackendConfig() {
+      function loadJson(key, fallback) {
         try {
-          const raw = localStorage.getItem(BACKEND_KEY);
-          if (raw) return JSON.parse(raw);
+          const raw = localStorage.getItem(key);
+          if (raw) return Object.assign({}, fallback, JSON.parse(raw));
         } catch (e) {}
-        return { url: '', token: '' };
+        return Object.assign({}, fallback);
       }
 
+      // ==================== BACKEND SYNC ====================
       function updateSyncBadge() {
         const badge = document.getElementById('sync-status-badge');
+        const pText = document.getElementById('profile-sync-text');
+        const pDot = document.getElementById('profile-sync-dot');
         if (backendConfig.url) {
           badge.textContent = 'API подключён';
-          badge.className = 'text-[11px] text-emerald-400 font-medium';
+          badge.className = 'text-[11px] font-semibold text-neon-green';
+          pText.textContent = 'Облачная синхронизация активна';
+          pDot.style.background = '#30d158';
+          pDot.style.boxShadow = '0 0 8px #30d158';
         } else {
           badge.textContent = 'Локально';
           badge.className = 'text-[11px] text-muted';
+          pText.textContent = 'Локальное хранилище';
+          pDot.style.background = '#ffffff';
+          pDot.style.boxShadow = '0 0 8px rgba(255,255,255,0.6)';
         }
       }
 
       async function pullFromBackend() {
-        if (!backendConfig.url) {
-          showToast('Сначала укажи URL бэкенда', true);
-          return;
-        }
+        if (!backendConfig.url) return showToast('Сначала укажите URL бэкенда', true);
         try {
           const headers = {};
-          if (backendConfig.token) headers['Authorization'] = 'Bearer ' + backendConfig.token;
+          if (backendConfig.token) {
+            headers['Authorization'] = 'Bearer ' + backendConfig.token;
+            headers['apikey'] = backendConfig.token;
+          }
           const res = await fetch(backendConfig.url, { method: 'GET', headers });
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const data = await res.json();
           const list = Array.isArray(data) ? data : (Array.isArray(data.leads) ? data.leads : null);
-          if (!list) throw new Error('Ожидается массив лидов');
+          if (!list) throw new Error('Ожидается JSON-массив лидов');
           leads = list;
           localStorage.setItem(STORAGE_KEY, JSON.stringify(leads));
           renderAll();
@@ -698,24 +1318,28 @@
 
       async function pushToBackend(silent) {
         if (!backendConfig.url) {
-          if (!silent) showToast('Сначала укажи URL бэкенда', true);
+          if (!silent) showToast('Сначала укажите URL бэкенда', true);
           return;
         }
         try {
           const headers = { 'Content-Type': 'application/json' };
-          if (backendConfig.token) headers['Authorization'] = 'Bearer ' + backendConfig.token;
+          if (backendConfig.token) {
+            headers['Authorization'] = 'Bearer ' + backendConfig.token;
+            headers['apikey'] = backendConfig.token;
+          }
           const res = await fetch(backendConfig.url, {
             method: 'POST',
             headers,
             body: JSON.stringify(leads)
           });
           if (!res.ok) throw new Error('HTTP ' + res.status);
-          if (!silent) showToast('Сохранено на сервере');
+          if (!silent) showToast('Синхронизировано с сервером');
         } catch (err) {
           if (!silent) showToast('Ошибка отправки: ' + err.message, true);
         }
       }
 
+      // ==================== UTILITIES ====================
       function escapeHtml(str) {
         if (str === null || str === undefined) return '';
         return String(str)
@@ -776,6 +1400,13 @@
         return many;
       }
 
+      function goalColorForPct(pct) {
+        if (pct >= 80) return { hex: '#30d158', glow: 'rgba(48,209,88,0.48)', cls: 'text-neon-green' };
+        if (pct >= 40) return { hex: '#ff9f0a', glow: 'rgba(255,159,10,0.48)', cls: 'text-neon-orange' };
+        if (pct > 0) return { hex: '#ff453a', glow: 'rgba(255,69,58,0.48)', cls: 'text-neon-red' };
+        return { hex: '#ffffff', glow: 'rgba(255,255,255,0.35)', cls: 'text-neon-white' };
+      }
+
       function copyText(text, msg) {
         if (!text) return;
         const done = () => showToast(msg || 'Скопировано');
@@ -798,8 +1429,12 @@
         container.innerHTML = '';
 
         const el = document.createElement('div');
-        el.className = 'toast-enter pointer-events-auto flex items-center gap-3 px-4 py-2.5 rounded-full shadow-2xl text-sm font-medium ' +
-          (isError ? 'bg-rose-600 text-white' : 'btn-primary');
+        el.className = 'toast-enter pointer-events-auto flex items-center gap-3 px-4 py-2.5 rounded-full shadow-2xl text-xs sm:text-sm font-semibold ' +
+          (isError ? 'text-white' : 'btn-neon-white');
+        if (isError) {
+          el.style.background = '#ff453a';
+          el.style.boxShadow = '0 0 22px rgba(255,69,58,0.45)';
+        }
 
         const span = document.createElement('span');
         span.textContent = message;
@@ -809,7 +1444,7 @@
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.textContent = 'Вернуть';
-          btn.className = 'underline underline-offset-2 opacity-85 hover:opacity-100 font-semibold';
+          btn.className = 'underline underline-offset-2 opacity-85 hover:opacity-100 font-bold';
           btn.addEventListener('click', () => {
             undoCallback();
             container.innerHTML = '';
@@ -819,6 +1454,123 @@
 
         container.appendChild(el);
         toastTimer = setTimeout(() => { container.innerHTML = ''; }, undoCallback ? 4500 : 2400);
+      }
+
+      // ==================== METRICS COMPUTATION ====================
+      function computeMetrics() {
+        const total = leads.length;
+        let totalSum = 0, pricedCount = 0;
+        const byStatus = {
+          cold: { count: 0, sum: 0 },
+          process: { count: 0, sum: 0 },
+          warm: { count: 0, sum: 0 },
+          frozen: { count: 0, sum: 0 }
+        };
+
+        leads.forEach(l => {
+          const p = Number(l.price) || 0;
+          totalSum += p;
+          if (p > 0) pricedCount++;
+          const bucket = byStatus[l.status] || byStatus.cold;
+          bucket.count++;
+          bucket.sum += p;
+        });
+
+        let goalRevenueCurrent = totalSum;
+        if (goals.mode === 'active') goalRevenueCurrent = byStatus.warm.sum + byStatus.process.sum;
+        else if (goals.mode === 'warm') goalRevenueCurrent = byStatus.warm.sum;
+
+        const revTarget = Math.max(1, Number(goals.revenueTarget) || 500000);
+        const leadsTarget = Math.max(1, Number(goals.leadsTarget) || 50);
+
+        const revPctRaw = Math.round((goalRevenueCurrent / revTarget) * 100);
+        const leadsPctRaw = Math.round((total / leadsTarget) * 100);
+        const avgDeal = pricedCount > 0 ? Math.round(totalSum / pricedCount) : 0;
+
+        const warmShare = total > 0 ? Math.round((byStatus.warm.count / total) * 100) : 0;
+        const processShare = total > 0 ? Math.round((byStatus.process.count / total) * 100) : 0;
+        const activeCount = byStatus.warm.count + byStatus.process.count;
+        const convPct = total > 0 ? Math.round((activeCount / total) * 100) : 0;
+
+        return {
+          total, totalSum, avgDeal, byStatus,
+          goalRevenueCurrent, revTarget, revPctRaw,
+          leadsTarget, leadsPctRaw,
+          warmShare, processShare, activeCount, convPct
+        };
+      }
+
+      // ==================== RENDERING ====================
+      function renderKPIs() {
+        const m = computeMetrics();
+        const circ = 2 * Math.PI * 18; // ~113.1
+
+        // Header subtitle
+        document.getElementById('header-subtitle').textContent = m.total === 0
+          ? 'База пуста'
+          : m.total + ' ' + pluralize(m.total, 'лид', 'лида', 'лидов') + ' • Цель ' + m.revPctRaw + '%';
+
+        // Widget 1: Revenue Goal
+        document.getElementById('kpi-sum').textContent = formatPrice(m.goalRevenueCurrent) || '0 ₽';
+        document.getElementById('kpi-revenue-target-label').textContent = 'План: ' + (formatPrice(m.revTarget) || '0 ₽');
+        const revColor = goalColorForPct(m.revPctRaw);
+        const ringRev = document.getElementById('ring-revenue');
+        ringRev.style.strokeDashoffset = (circ * (1 - Math.min(100, m.revPctRaw) / 100)).toFixed(2);
+        ringRev.style.stroke = revColor.hex;
+        ringRev.style.filter = 'drop-shadow(0 0 6px ' + revColor.glow + ')';
+        const revPctEl = document.getElementById('kpi-revenue-pct');
+        revPctEl.textContent = m.revPctRaw + '%';
+        revPctEl.className = 'absolute text-[10px] font-bold ' + revColor.cls;
+
+        // Widget 2: Leads Goal
+        document.getElementById('kpi-total').textContent = m.total + ' / ' + m.leadsTarget;
+        const leadsColor = goalColorForPct(m.leadsPctRaw);
+        const ringLeads = document.getElementById('ring-leads');
+        ringLeads.style.strokeDashoffset = (circ * (1 - Math.min(100, m.leadsPctRaw) / 100)).toFixed(2);
+        ringLeads.style.stroke = leadsColor.hex;
+        ringLeads.style.filter = 'drop-shadow(0 0 6px ' + leadsColor.glow + ')';
+        const leadsPctEl = document.getElementById('kpi-leads-pct');
+        leadsPctEl.textContent = m.leadsPctRaw + '%';
+        leadsPctEl.className = 'absolute text-[10px] font-bold ' + leadsColor.cls;
+
+        // Mini funnel bar
+        const bar = document.getElementById('kpi-bar');
+        bar.innerHTML = m.total === 0 ? '' : STATUS_ORDER.map(k => {
+          const pct = (m.byStatus[k].count / m.total) * 100;
+          return pct ? '<div style="width:' + pct.toFixed(1) + '%;background:' + STATUSES[k].color + ';box-shadow:0 0 8px ' + STATUSES[k].glow + '"></div>' : '';
+        }).join('');
+
+        // Widget 3: Warm
+        document.getElementById('kpi-warm-sum').textContent = formatPrice(m.byStatus.warm.sum) || '0 ₽';
+        document.getElementById('kpi-warm-count').textContent = m.byStatus.warm.count + ' ' + pluralize(m.byStatus.warm.count, 'лид', 'лида', 'лидов');
+        document.getElementById('kpi-warm-share').textContent = m.warmShare + '%';
+
+        // Widget 4: Process
+        document.getElementById('kpi-process-sum').textContent = formatPrice(m.byStatus.process.sum) || '0 ₽';
+        document.getElementById('kpi-process-count').textContent = m.byStatus.process.count + ' ' + pluralize(m.byStatus.process.count, 'лид', 'лида', 'лидов');
+        document.getElementById('kpi-process-share').textContent = m.processShare + '%';
+      }
+
+      function renderFilterChips() {
+        const counts = { all: leads.length, cold: 0, process: 0, warm: 0, frozen: 0 };
+        leads.forEach(l => { if (counts[l.status] !== undefined) counts[l.status]++; });
+
+        const items = [{ key: 'all', label: 'Все', emoji: '' }, ...STATUS_ORDER.map(k => STATUSES[k])];
+        document.getElementById('status-filters').innerHTML = items.map(item => {
+          const active = filterStatus === item.key;
+          const styleAttr = active
+            ? (item.key === 'all' ? 'style="background: var(--accent-solid); color: var(--accent-text); border-color: transparent; box-shadow: var(--neon-white-glow);"' : 'style="' + item.activeChipStyle + '"')
+            : '';
+          const cls = active ? '' : 'surface text-muted';
+          const badgeCls = active ? 'bg-black/20' : 'elevated';
+          return (
+            '<button type="button" data-filter="' + item.key + '" ' + styleAttr + ' class="tap shrink-0 h-10 px-4 rounded-full border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 ' + cls + '">' +
+              (item.emoji ? '<span>' + item.emoji + '</span>' : '') +
+              '<span>' + item.label + '</span>' +
+              '<span class="text-[11px] px-1.5 py-0.5 rounded-full ' + badgeCls + '">' + counts[item.key] + '</span>' +
+            '</button>'
+          );
+        }).join('');
       }
 
       function getFilteredLeads() {
@@ -844,59 +1596,6 @@
         return filtered;
       }
 
-      function renderKPIs() {
-        const total = leads.length;
-        let sum = 0, priced = 0, warmC = 0, warmS = 0, procC = 0, procS = 0;
-        const counts = { cold: 0, process: 0, warm: 0, frozen: 0 };
-
-        leads.forEach(l => {
-          const p = Number(l.price) || 0;
-          sum += p;
-          if (p > 0) priced++;
-          if (counts[l.status] !== undefined) counts[l.status]++;
-          if (l.status === 'warm') { warmC++; warmS += p; }
-          if (l.status === 'process') { procC++; procS += p; }
-        });
-
-        document.getElementById('kpi-total').textContent = String(total);
-        document.getElementById('header-subtitle').textContent = total === 0
-          ? 'База пуста'
-          : total + ' ' + pluralize(total, 'лид', 'лида', 'лидов') + (backendConfig.url ? ' • Cloud' : '');
-        document.getElementById('kpi-sum').textContent = formatPrice(sum) || '0 ₽';
-        document.getElementById('kpi-avg').textContent = 'Средний: ' + (formatPrice(priced ? sum / priced : 0) || '0 ₽');
-        document.getElementById('kpi-warm-sum').textContent = formatPrice(warmS) || '0 ₽';
-        document.getElementById('kpi-warm-count').textContent = warmC + ' ' + pluralize(warmC, 'лид', 'лида', 'лидов');
-        document.getElementById('kpi-process-sum').textContent = formatPrice(procS) || '0 ₽';
-        document.getElementById('kpi-process-count').textContent = procC + ' ' + pluralize(procC, 'лид', 'лида', 'лидов');
-
-        const bar = document.getElementById('kpi-bar');
-        bar.innerHTML = total === 0 ? '' : STATUS_ORDER.map(k => {
-          const pct = (counts[k] / total) * 100;
-          return pct ? '<div style="width:' + pct.toFixed(1) + '%;background:' + STATUSES[k].barColor + '"></div>' : '';
-        }).join('');
-      }
-
-      function renderFilterChips() {
-        const counts = { all: leads.length, cold: 0, process: 0, warm: 0, frozen: 0 };
-        leads.forEach(l => { if (counts[l.status] !== undefined) counts[l.status]++; });
-
-        const items = [{ key: 'all', label: 'Все', emoji: '' }, ...STATUS_ORDER.map(k => STATUSES[k])];
-        document.getElementById('status-filters').innerHTML = items.map(item => {
-          const active = filterStatus === item.key;
-          const cls = active
-            ? (item.key === 'all' ? 'btn-primary border-transparent' : item.activeFilterClass)
-            : 'surface text-muted hover:opacity-90';
-          const badgeCls = active ? 'bg-black/15 dark:bg-white/15' : 'elevated';
-          return (
-            '<button type="button" data-filter="' + item.key + '" class="tap shrink-0 h-10 px-4 rounded-full border text-sm font-medium inline-flex items-center gap-1.5 ' + cls + '">' +
-              (item.emoji ? '<span>' + item.emoji + '</span>' : '') +
-              '<span>' + item.label + '</span>' +
-              '<span class="text-[11px] px-1.5 py-0.5 rounded-full font-semibold ' + badgeCls + '">' + counts[item.key] + '</span>' +
-            '</button>'
-          );
-        }).join('');
-      }
-
       function renderLeads() {
         const filtered = getFilteredLeads();
         const container = document.getElementById('leads-container');
@@ -907,7 +1606,10 @@
           container.innerHTML = '';
           emptyEl.classList.remove('hidden');
           const hasFilters = filterStatus !== 'all' || searchQuery.trim() !== '';
-          document.getElementById('empty-title').textContent = hasFilters ? 'Ничего не найдено' : 'Лидов пока нет';
+          document.getElementById('empty-title').textContent = hasFilters ? 'Ничего не найдено' : 'База чиста';
+          document.getElementById('empty-desc').textContent = hasFilters
+            ? 'Измените поисковый запрос или сбросьте фильтр по статусу.'
+            : 'Добавьте первого лида или загрузите базу списком в разделе «Профиль».';
           btnReset.classList.toggle('hidden', !hasFilters);
           lucide.createIcons();
           return;
@@ -933,8 +1635,9 @@
           const cur = lead.status === k;
           return (
             '<button type="button" data-action="set-status" data-id="' + escapeHtml(lead.id) + '" data-status="' + k + '" ' +
-            'class="tap h-8 px-2 rounded-full text-xs font-medium border flex items-center justify-center gap-1 ' +
-            (cur ? s.pillClass : 'border-transparent text-muted hover:opacity-80') + '">' +
+            (cur ? 'style="' + s.pillStyle + '" ' : '') +
+            'class="tap h-8 px-1.5 rounded-full text-[11px] font-semibold border flex items-center justify-center gap-1 ' +
+            (cur ? '' : 'border-transparent text-muted hover:opacity-80') + '">' +
               '<span>' + s.emoji + '</span>' +
               '<span class="truncate">' + s.short + '</span>' +
             '</button>'
@@ -947,7 +1650,7 @@
         }
         if (lead.fileUrl) {
           const fh = /^https?:\/\//i.test(lead.fileUrl) ? lead.fileUrl : 'https://' + lead.fileUrl;
-          fileHtml += '<a href="' + escapeHtml(fh) + '" target="_blank" rel="noopener noreferrer" class="tap inline-flex items-center gap-1.5 text-xs font-medium text-sky-600 dark:text-sky-300 bg-sky-500/10 border border-sky-500/20 px-3 py-1.5 rounded-full"><i data-lucide="paperclip" class="w-3.5 h-3.5 shrink-0"></i><span>Файл проекта</span></a>';
+          fileHtml += '<a href="' + escapeHtml(fh) + '" target="_blank" rel="noopener noreferrer" class="tap inline-flex items-center gap-1.5 text-xs font-semibold elevated px-3 py-1.5 rounded-full"><i data-lucide="paperclip" class="w-3.5 h-3.5 text-neon-white shrink-0"></i><span>Файл</span></a>';
         }
 
         const linksHtml = links.map(lk =>
@@ -955,16 +1658,16 @@
         ).join('');
 
         return (
-          '<article class="lead-card surface rounded-[26px] p-4 flex flex-col gap-3">' +
+          '<article class="lead-card surface rounded-[28px] p-4 flex flex-col gap-3">' +
             '<div class="flex items-start justify-between gap-2.5">' +
               '<div class="min-w-0 flex-1">' +
-                '<h3 class="text-[15px] font-semibold leading-snug break-words">' + escapeHtml(lead.name) + '</h3>' +
+                '<h3 class="text-[15px] font-bold leading-snug break-words">' + escapeHtml(lead.name) + '</h3>' +
                 (lead.project ? '<p class="text-xs text-muted mt-1 flex items-center gap-1.5"><i data-lucide="briefcase" class="w-3.5 h-3.5 opacity-60 shrink-0"></i><span class="truncate">' + escapeHtml(lead.project) + '</span></p>' : '') +
               '</div>' +
               '<div class="flex items-center gap-1 shrink-0">' +
-                (priceStr ? '<span class="text-xs font-semibold elevated px-3 py-1.5 rounded-full whitespace-nowrap">' + escapeHtml(priceStr) + '</span>' : '') +
+                (priceStr ? '<span class="text-xs font-bold elevated px-3 py-1.5 rounded-full whitespace-nowrap">' + escapeHtml(priceStr) + '</span>' : '') +
                 '<button type="button" data-action="edit" data-id="' + escapeHtml(lead.id) + '" class="tap w-8 h-8 rounded-full text-muted hover:opacity-80 flex items-center justify-center"><i data-lucide="pencil" class="w-4 h-4"></i></button>' +
-                '<button type="button" data-action="delete" data-id="' + escapeHtml(lead.id) + '" class="tap w-8 h-8 rounded-full text-muted hover:text-rose-500 flex items-center justify-center"><i data-lucide="trash-2" class="w-4 h-4"></i></button>' +
+                '<button type="button" data-action="delete" data-id="' + escapeHtml(lead.id) + '" class="tap w-8 h-8 rounded-full text-muted hover:text-neon-red flex items-center justify-center"><i data-lucide="trash-2" class="w-4 h-4"></i></button>' +
               '</div>' +
             '</div>' +
 
@@ -972,10 +1675,10 @@
 
             (lead.phone
               ? '<div class="flex items-center justify-between gap-2 elevated rounded-2xl px-3.5 py-2.5">' +
-                  '<a href="tel:' + escapeHtml(phoneDigits ? '+' + phoneDigits : lead.phone) + '" class="text-sm font-medium truncate">' + escapeHtml(lead.phone) + '</a>' +
+                  '<a href="tel:' + escapeHtml(phoneDigits ? '+' + phoneDigits : lead.phone) + '" class="text-sm font-semibold truncate">' + escapeHtml(lead.phone) + '</a>' +
                   '<div class="flex items-center gap-1.5 shrink-0">' +
-                    '<a href="tel:' + escapeHtml(phoneDigits ? '+' + phoneDigits : lead.phone) + '" class="tap h-8 px-3 rounded-full bg-emerald-600/90 text-white text-xs font-medium inline-flex items-center gap-1"><i data-lucide="phone" class="w-3.5 h-3.5"></i><span>Звонок</span></a>' +
-                    (phoneDigits ? '<a href="https://wa.me/' + escapeHtml(phoneDigits) + '" target="_blank" rel="noopener noreferrer" class="tap w-8 h-8 rounded-full bg-emerald-500/12 text-emerald-600 dark:text-emerald-300 border border-emerald-500/20 flex items-center justify-center"><i data-lucide="message-circle" class="w-4 h-4"></i></a>' : '') +
+                    '<a href="tel:' + escapeHtml(phoneDigits ? '+' + phoneDigits : lead.phone) + '" class="tap h-8 px-3 rounded-full text-black text-xs font-bold inline-flex items-center gap-1" style="background: #30d158; box-shadow: 0 0 14px rgba(48,209,88,0.38);"><i data-lucide="phone" class="w-3.5 h-3.5"></i><span>Звонок</span></a>' +
+                    (phoneDigits ? '<a href="https://wa.me/' + escapeHtml(phoneDigits) + '" target="_blank" rel="noopener noreferrer" class="tap w-8 h-8 rounded-full text-neon-green flex items-center justify-center" style="background: rgba(48,209,88,0.14); border: 1px solid rgba(48,209,88,0.3);"><i data-lucide="message-circle" class="w-4 h-4"></i></a>' : '') +
                     '<button type="button" data-action="copy-phone" data-phone="' + escapeHtml(lead.phone) + '" class="tap w-8 h-8 rounded-full surface text-muted flex items-center justify-center"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>' +
                   '</div>' +
                 '</div>'
@@ -984,7 +1687,7 @@
             (lead.address || lead.nextContact
               ? '<div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted">' +
                   (lead.address ? '<a href="' + escapeHtml(mapsUrl) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 hover:opacity-80 min-w-0"><i data-lucide="map-pin" class="w-3.5 h-3.5 opacity-60 shrink-0"></i><span class="truncate">' + escapeHtml(lead.address) + '</span></a>' : '') +
-                  (lead.nextContact ? '<span class="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-full font-medium shrink-0"><i data-lucide="calendar" class="w-3 h-3"></i><span>' + escapeHtml(formatDateRu(lead.nextContact)) + '</span></span>' : '') +
+                  (lead.nextContact ? '<span class="inline-flex items-center gap-1 text-neon-orange px-2.5 py-0.5 rounded-full font-semibold shrink-0" style="background: rgba(255,159,10,0.12); border: 1px solid rgba(255,159,10,0.28);"><i data-lucide="calendar" class="w-3 h-3"></i><span>' + escapeHtml(formatDateRu(lead.nextContact)) + '</span></span>' : '') +
                 '</div>'
               : '') +
 
@@ -1001,49 +1704,189 @@
           const phoneDigits = cleanPhoneDigits(lead.phone);
           return (
             '<tr class="border-b last:border-b-0" style="border-color: var(--border-soft);">' +
-              '<td class="py-3 px-4 align-top"><div class="font-medium">' + escapeHtml(lead.name) + '</div>' + (lead.project ? '<div class="text-xs text-muted mt-0.5">' + escapeHtml(lead.project) + '</div>' : '') + '</td>' +
-              '<td class="py-3 px-3 align-top"><select data-action="select-status" data-id="' + escapeHtml(lead.id) + '" class="h-8 px-2.5 rounded-full border text-xs font-medium cursor-pointer ' + st.pillClass + '">' +
-                STATUS_ORDER.map(k => '<option value="' + k + '"' + (k === lead.status ? ' selected' : '') + '>' + STATUSES[k].emoji + ' ' + STATUSES[k].label + '</option>').join('') +
+              '<td class="py-3 px-4 align-top"><div class="font-semibold">' + escapeHtml(lead.name) + '</div>' + (lead.project ? '<div class="text-xs text-muted mt-0.5">' + escapeHtml(lead.project) + '</div>' : '') + '</td>' +
+              '<td class="py-3 px-3 align-top"><select data-action="select-status" data-id="' + escapeHtml(lead.id) + '" style="' + st.pillStyle + '" class="h-8 px-2.5 rounded-full border text-xs font-semibold cursor-pointer">' +
+                STATUS_ORDER.map(k => '<option value="' + k + '"' + (k === lead.status ? ' selected' : '') + ' style="background:#111;color:#fff;">' + STATUSES[k].emoji + ' ' + STATUSES[k].label + '</option>').join('') +
               '</select></td>' +
               '<td class="py-3 px-3 align-top whitespace-nowrap">' + (lead.phone ? '<a href="tel:' + escapeHtml(phoneDigits ? '+' + phoneDigits : lead.phone) + '" class="text-sm font-medium">' + escapeHtml(lead.phone) + '</a>' : '<span class="text-muted">—</span>') + '</td>' +
-              '<td class="py-3 px-3 align-top font-semibold whitespace-nowrap">' + escapeHtml(formatPrice(lead.price) || '—') + '</td>' +
+              '<td class="py-3 px-3 align-top font-bold whitespace-nowrap">' + escapeHtml(formatPrice(lead.price) || '—') + '</td>' +
               '<td class="py-3 px-3 align-top text-right whitespace-nowrap">' +
                 '<button type="button" data-action="edit" data-id="' + escapeHtml(lead.id) + '" class="tap p-2 rounded-full text-muted"><i data-lucide="pencil" class="w-4 h-4"></i></button>' +
-                '<button type="button" data-action="delete" data-id="' + escapeHtml(lead.id) + '" class="tap p-2 rounded-full text-muted hover:text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button>' +
+                '<button type="button" data-action="delete" data-id="' + escapeHtml(lead.id) + '" class="tap p-2 rounded-full text-muted hover:text-neon-red"><i data-lucide="trash-2" class="w-4 h-4"></i></button>' +
               '</td>' +
             '</tr>'
           );
         }).join('');
 
         return (
-          '<div class="surface rounded-[26px] overflow-hidden"><div class="overflow-x-auto">' +
+          '<div class="surface rounded-[28px] overflow-hidden"><div class="overflow-x-auto">' +
           '<table class="w-full text-left border-collapse">' +
-            '<thead><tr class="elevated text-[11px] font-medium text-muted uppercase tracking-wider">' +
+            '<thead><tr class="elevated text-[11px] font-semibold text-muted uppercase tracking-wider">' +
               '<th class="py-3 px-4">Лид / Проект</th><th class="py-3 px-3">Статус</th><th class="py-3 px-3">Телефон</th><th class="py-3 px-3">Цена</th><th class="py-3 px-3 text-right">Действия</th>' +
             '</tr></thead><tbody>' + rows + '</tbody>' +
           '</table></div></div>'
         );
       }
 
+      // ==================== RENDER GOALS TAB ====================
+      function renderGoalsTab() {
+        const m = computeMetrics();
+        const modeLabels = { all: 'вся база', active: 'Тепло + Процесс', warm: 'только Тепло' };
+        document.getElementById('goal-mode-label').textContent = modeLabels[goals.mode] || 'вся база';
+
+        const revColor = goalColorForPct(m.revPctRaw);
+        document.getElementById('goals-rev-current').textContent = formatPrice(m.goalRevenueCurrent) || '0 ₽';
+        document.getElementById('goals-rev-target').textContent = 'Цель: ' + (formatPrice(m.revTarget) || '0 ₽');
+        const pctBig = document.getElementById('goals-rev-pct-big');
+        pctBig.textContent = m.revPctRaw + '%';
+        pctBig.className = 'text-2xl font-bold ' + revColor.cls;
+
+        const revBar = document.getElementById('goals-rev-bar');
+        revBar.style.width = Math.min(100, m.revPctRaw) + '%';
+        revBar.style.background = revColor.hex;
+        revBar.style.boxShadow = '0 0 14px ' + revColor.glow;
+
+        const left = Math.max(0, m.revTarget - m.goalRevenueCurrent);
+        document.getElementById('goals-rev-left').textContent = left > 0 ? 'Осталось: ' + formatPrice(left) : 'Цель достигнута!';
+        document.getElementById('goals-avg-deal').textContent = 'Средний чек: ' + (formatPrice(m.avgDeal) || '0 ₽');
+
+        // Leads goal
+        const countColor = goalColorForPct(m.leadsPctRaw);
+        const countPctEl = document.getElementById('goals-count-pct');
+        countPctEl.textContent = m.leadsPctRaw + '%';
+        countPctEl.className = 'text-sm font-bold ' + countColor.cls;
+        document.getElementById('goals-count-val').textContent = m.total + ' / ' + m.leadsTarget;
+        const countBar = document.getElementById('goals-count-bar');
+        countBar.style.width = Math.min(100, m.leadsPctRaw) + '%';
+        countBar.style.background = countColor.hex;
+        countBar.style.boxShadow = '0 0 12px ' + countColor.glow;
+
+        // Conversion
+        document.getElementById('goals-conv-pct').textContent = m.convPct + '%';
+        document.getElementById('goals-conv-val').textContent = m.activeCount + ' из ' + m.total;
+        document.getElementById('goals-conv-bar').style.width = Math.min(100, m.convPct) + '%';
+
+        // Funnel Breakdown
+        const funnelEl = document.getElementById('funnel-breakdown');
+        funnelEl.innerHTML = STATUS_ORDER.map(k => {
+          const st = STATUSES[k];
+          const b = m.byStatus[k];
+          const pct = m.total > 0 ? Math.round((b.count / m.total) * 100) : 0;
+          return (
+            '<div class="space-y-1.5">' +
+              '<div class="flex items-center justify-between text-xs">' +
+                '<div class="flex items-center gap-2 font-semibold">' +
+                  '<span>' + st.emoji + '</span>' +
+                  '<span>' + st.label + '</span>' +
+                  '<span class="text-muted font-normal">(' + b.count + ')</span>' +
+                '</div>' +
+                '<div class="flex items-center gap-2.5">' +
+                  '<span class="font-bold">' + (formatPrice(b.sum) || '0 ₽') + '</span>' +
+                  '<span class="text-[11px] font-bold w-9 text-right" style="color:' + st.color + '">' + pct + '%</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="h-2 w-full rounded-full overflow-hidden elevated">' +
+                '<div class="h-full rounded-full transition-all duration-700" style="width:' + pct + '%;background:' + st.color + ';box-shadow:0 0 10px ' + st.glow + '"></div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        // Reminders list
+        const todayIso = new Date().toISOString().slice(0, 10);
+        const upcoming = leads
+          .filter(l => l.nextContact)
+          .sort((a, b) => a.nextContact.localeCompare(b.nextContact));
+        document.getElementById('reminders-count').textContent = String(upcoming.length);
+
+        const remEl = document.getElementById('reminders-list');
+        if (!upcoming.length) {
+          remEl.innerHTML = '<div class="text-xs text-muted py-3 text-center">Запланированных контактов пока нет</div>';
+        } else {
+          remEl.innerHTML = upcoming.map(l => {
+            const isOverdue = l.nextContact < todayIso;
+            const isToday = l.nextContact === todayIso;
+            const badgeStyle = isOverdue
+              ? 'color: var(--neon-red); background: rgba(255,69,58,0.14); border-color: rgba(255,69,58,0.3);'
+              : (isToday
+                ? 'color: var(--neon-orange); background: rgba(255,159,10,0.14); border-color: rgba(255,159,10,0.3);'
+                : 'color: var(--neon-green); background: rgba(48,209,88,0.14); border-color: rgba(48,209,88,0.3);');
+            const badgeText = isOverdue ? 'Просрочено • ' + formatDateRu(l.nextContact) : (isToday ? 'Сегодня' : formatDateRu(l.nextContact));
+            return (
+              '<button type="button" data-open-lead="' + escapeHtml(l.id) + '" class="tap w-full text-left elevated rounded-2xl px-3.5 py-3 flex items-center justify-between gap-3">' +
+                '<div class="min-w-0">' +
+                  '<div class="text-sm font-semibold truncate">' + escapeHtml(l.name) + '</div>' +
+                  (l.phone ? '<div class="text-[11px] text-muted truncate">' + escapeHtml(l.phone) + '</div>' : '') +
+                '</div>' +
+                '<span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border shrink-0" style="' + badgeStyle + '">' + badgeText + '</span>' +
+              '</button>'
+            );
+          }).join('');
+        }
+      }
+
+      // ==================== RENDER PROFILE TAB ====================
+      function renderAvatar() {
+        const headerAv = document.getElementById('header-avatar');
+        const profileAv = document.getElementById('profile-avatar-preview');
+        const btnRemove = document.getElementById('btn-remove-avatar');
+        const initial = (profile.name || 'A').trim().charAt(0).toUpperCase() || 'A';
+
+        if (profile.avatar) {
+          headerAv.innerHTML = '<img src="' + profile.avatar + '" alt="" class="w-full h-full object-cover" />';
+          profileAv.innerHTML = '<img src="' + profile.avatar + '" alt="" class="w-full h-full object-cover" />';
+          btnRemove.classList.remove('hidden');
+        } else {
+          headerAv.textContent = initial;
+          profileAv.textContent = initial;
+          btnRemove.classList.add('hidden');
+        }
+      }
+
+      function renderProfileTab() {
+        renderAvatar();
+        document.getElementById('profile-display-name').textContent = profile.name || 'Пользователь';
+        document.getElementById('profile-display-role').textContent = profile.role || 'ATLANT Ecosystem';
+        document.getElementById('profile-name-input').value = profile.name || '';
+        document.getElementById('profile-role-input').value = profile.role || '';
+
+        document.getElementById('goal-revenue-input').value = goals.revenueTarget;
+        document.getElementById('goal-leads-input').value = goals.leadsTarget;
+        document.getElementById('goal-mode-select').value = goals.mode || 'all';
+
+        document.getElementById('backend-url-input').value = backendConfig.url || '';
+        document.getElementById('backend-token-input').value = backendConfig.token || '';
+
+        const splashBtn = document.getElementById('btn-toggle-splash-pref');
+        splashBtn.textContent = splashEnabled ? 'Вкл' : 'Выкл';
+        splashBtn.style.color = splashEnabled ? 'var(--neon-green)' : 'var(--text-secondary)';
+        updateSyncBadge();
+        updateThemeUI();
+      }
+
       function renderAll() {
+        renderAvatar();
         renderKPIs();
         renderFilterChips();
         renderLeads();
-        updateSyncBadge();
+        if (activeTab === 'goals') renderGoalsTab();
+        if (activeTab === 'profile') renderProfileTab();
+
         const label = document.getElementById('view-toggle-label');
         const icon = document.getElementById('view-toggle-icon');
         if (label && icon) {
           label.textContent = viewMode === 'table' ? 'Карточки' : 'Таблица';
           icon.setAttribute('data-lucide', viewMode === 'table' ? 'layout-grid' : 'table');
-          lucide.createIcons();
         }
+        lucide.createIcons();
       }
 
+      // ==================== MODALS & CRUD ====================
       function renderModalStatusPicker() {
         document.getElementById('modal-status-picker').innerHTML = STATUS_ORDER.map(k => {
           const s = STATUSES[k];
           const sel = modalSelectedStatus === k;
-          return '<button type="button" data-modal-status="' + k + '" class="tap h-11 rounded-2xl border text-xs font-medium flex items-center justify-center gap-1 ' + (sel ? 'ring-2 ' + s.ringClass : 'elevated text-muted') + '"><span>' + s.emoji + '</span><span>' + s.short + '</span></button>';
+          return '<button type="button" data-modal-status="' + k + '" ' + (sel ? 'style="' + s.pillStyle + '"' : '') + ' class="tap h-11 rounded-2xl border text-xs font-semibold flex items-center justify-center gap-1 ' + (sel ? '' : 'elevated text-muted') + '"><span>' + s.emoji + '</span><span>' + s.short + '</span></button>';
         }).join('');
       }
 
@@ -1095,14 +1938,6 @@
       }
 
       function closeLeadModal() { document.getElementById('lead-modal').classList.remove('open'); }
-      function openDbModal() {
-        document.getElementById('backend-url-input').value = backendConfig.url || '';
-        document.getElementById('backend-token-input').value = backendConfig.token || '';
-        updateSyncBadge();
-        document.getElementById('db-modal').classList.add('open');
-        lucide.createIcons();
-      }
-      function closeDbModal() { document.getElementById('db-modal').classList.remove('open'); }
 
       function openConfirmModal(title, text, okLabel, onConfirm) {
         document.getElementById('confirm-title').textContent = title;
@@ -1155,11 +1990,21 @@
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
 
+      // ==================== EVENTS ====================
       function bindEvents() {
-        document.getElementById('btn-theme-toggle').addEventListener('click', toggleTheme);
         document.getElementById('btn-add-top').addEventListener('click', () => openLeadModal(null));
-        document.getElementById('btn-fab-add').addEventListener('click', () => openLeadModal(null));
         document.getElementById('btn-empty-add').addEventListener('click', () => openLeadModal(null));
+
+        // Tapping goal widgets opens Goals tab
+        document.getElementById('widget-revenue-goal').addEventListener('click', () => window.__switchAtlantTab('goals'));
+        document.getElementById('widget-leads-goal').addEventListener('click', () => window.__switchAtlantTab('goals'));
+        document.getElementById('btn-goto-goal-settings').addEventListener('click', () => {
+          window.__switchAtlantTab('profile');
+          setTimeout(() => document.getElementById('section-goal-settings').scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+        });
+
+        // Header avatar opens Profile tab
+        document.getElementById('header-avatar').addEventListener('click', () => window.__switchAtlantTab('profile'));
 
         document.getElementById('btn-empty-reset-filter').addEventListener('click', () => {
           filterStatus = 'all';
@@ -1217,6 +2062,13 @@
           if (sel) setLeadStatus(sel.getAttribute('data-id'), sel.value);
         });
 
+        // Open lead from reminders list in Goals tab
+        document.getElementById('reminders-list').addEventListener('click', e => {
+          const btn = e.target.closest('[data-open-lead]');
+          if (btn) openLeadModal(btn.getAttribute('data-open-lead'));
+        });
+
+        // Lead Modal
         document.getElementById('btn-close-lead-modal').addEventListener('click', closeLeadModal);
         document.getElementById('btn-cancel-lead-modal').addEventListener('click', closeLeadModal);
         document.getElementById('lead-modal').addEventListener('click', e => { if (e.target.id === 'lead-modal') closeLeadModal(); });
@@ -1278,7 +2130,7 @@
           if (id) {
             const idx = leads.findIndex(x => x.id === id);
             if (idx !== -1) leads[idx] = Object.assign({}, leads[idx], payload);
-            showToast('Обновлено');
+            showToast('Лид обновлён');
           } else {
             leads.unshift(Object.assign({ id: 'lead-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), createdAt: Date.now() }, payload));
             showToast('Лид добавлен');
@@ -1288,10 +2140,53 @@
           renderAll();
         });
 
-        document.getElementById('btn-open-db').addEventListener('click', openDbModal);
-        document.getElementById('btn-close-db-modal').addEventListener('click', closeDbModal);
-        document.getElementById('db-modal').addEventListener('click', e => { if (e.target.id === 'db-modal') closeDbModal(); });
+        // Profile settings
+        document.getElementById('btn-save-profile').addEventListener('click', () => {
+          profile.name = document.getElementById('profile-name-input').value.trim() || 'Пользователь';
+          profile.role = document.getElementById('profile-role-input').value.trim() || 'ATLANT Ecosystem';
+          localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+          renderProfileTab();
+          showToast('Профиль сохранён');
+        });
 
+        document.getElementById('profile-avatar-input').addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          if (file.size > 1024 * 1024) {
+            showToast('Фото должно быть до 1 МБ', true);
+            e.target.value = '';
+            return;
+          }
+          const r = new FileReader();
+          r.onload = () => {
+            profile.avatar = r.result;
+            localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+            renderAvatar();
+            showToast('Фото профиля обновлено');
+          };
+          r.readAsDataURL(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('btn-remove-avatar').addEventListener('click', () => {
+          profile.avatar = '';
+          localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+          renderAvatar();
+          showToast('Фото удалено');
+        });
+
+        // Goals settings
+        document.getElementById('btn-save-goals').addEventListener('click', () => {
+          const rev = Number(document.getElementById('goal-revenue-input').value) || 500000;
+          const cnt = Number(document.getElementById('goal-leads-input').value) || 50;
+          const mode = document.getElementById('goal-mode-select').value || 'all';
+          goals = { revenueTarget: Math.max(1000, rev), leadsTarget: Math.max(1, cnt), mode };
+          localStorage.setItem(GOALS_KEY, JSON.stringify(goals));
+          renderAll();
+          showToast('Цели обновлены');
+        });
+
+        // Backend controls
         document.getElementById('btn-save-backend').addEventListener('click', () => {
           backendConfig = {
             url: document.getElementById('backend-url-input').value.trim(),
@@ -1299,16 +2194,16 @@
           };
           localStorage.setItem(BACKEND_KEY, JSON.stringify(backendConfig));
           updateSyncBadge();
-          renderKPIs();
-          showToast(backendConfig.url ? 'Бэкенд сохранён' : 'Синхронизация отключена');
+          showToast(backendConfig.url ? 'Бэкенд подключён' : 'Синхронизация отключена');
         });
         document.getElementById('btn-pull-backend').addEventListener('click', pullFromBackend);
         document.getElementById('btn-push-backend').addEventListener('click', () => pushToBackend(false));
 
+        // Bulk import & Exports
         document.getElementById('btn-run-bulk-import').addEventListener('click', () => {
           const el = document.getElementById('bulk-import-text');
           const lines = el.value.split('\n').map(l => l.trim()).filter(Boolean);
-          if (!lines.length) return showToast('Вставь хотя бы одну строку', true);
+          if (!lines.length) return showToast('Вставьте хотя бы одну строку', true);
           let added = 0;
           lines.reverse().forEach((line, i) => {
             const p = line.split('|').map(x => x.trim());
@@ -1325,10 +2220,10 @@
           if (added) {
             saveLeads();
             el.value = '';
-            closeDbModal();
             filterStatus = 'all';
             renderAll();
-            showToast('Добавлено: ' + added);
+            window.__switchAtlantTab('leads');
+            showToast('Добавлено лидов: ' + added);
           }
         });
 
@@ -1342,7 +2237,7 @@
 
         document.getElementById('btn-export-json').addEventListener('click', () => {
           downloadBlob(JSON.stringify(leads, null, 2), 'application/json;charset=utf-8;', 'atlant_backup.json');
-          showToast('JSON скачан');
+          showToast('Бэкап JSON скачан');
         });
 
         document.getElementById('import-json-input').addEventListener('change', e => {
@@ -1355,9 +2250,9 @@
               if (!Array.isArray(parsed)) throw new Error();
               leads = parsed;
               saveLeads();
-              closeDbModal();
               filterStatus = 'all';
               renderAll();
+              window.__switchAtlantTab('leads');
               showToast('Восстановлено: ' + leads.length);
             } catch { showToast('Некорректный JSON', true); }
           };
@@ -1365,18 +2260,18 @@
           e.target.value = '';
         });
 
-        document.getElementById('btn-restore-demo').addEventListener('click', () => {
-          leads = DEMO_LEADS.map(x => Object.assign({}, x));
-          saveLeads();
-          closeDbModal();
-          filterStatus = 'all';
-          renderAll();
-          showToast('Демо-данные загружены');
+        // Theme & Splash prefs
+        document.getElementById('btn-theme-toggle').addEventListener('click', toggleTheme);
+        document.getElementById('btn-replay-splash').addEventListener('click', () => runSplashAnimation(true));
+        document.getElementById('btn-toggle-splash-pref').addEventListener('click', () => {
+          splashEnabled = !splashEnabled;
+          localStorage.setItem(SPLASH_KEY, splashEnabled ? 'on' : 'off');
+          renderProfileTab();
+          showToast(splashEnabled ? 'Заставка включена' : 'Заставка отключена');
         });
 
         document.getElementById('btn-ask-clear-all').addEventListener('click', () => {
-          closeDbModal();
-          openConfirmModal('Очистить базу?', 'Все лиды будут удалены с устройства.', 'Очистить', () => {
+          openConfirmModal('Очистить всю базу?', 'Все лиды будут удалены с этого устройства.', 'Очистить', () => {
             leads = [];
             saveLeads();
             filterStatus = 'all';
@@ -1394,17 +2289,24 @@
         });
 
         document.addEventListener('keydown', e => {
-          if (e.key === 'Escape') { closeLeadModal(); closeDbModal(); closeConfirmModal(); }
+          if (e.key === 'Escape') { closeLeadModal(); closeConfirmModal(); }
         });
         window.addEventListener('resize', renderLeads);
       }
 
+      // ==================== INIT ====================
       initTheme();
-      backendConfig = loadBackendConfig();
+      backendConfig = loadJson(BACKEND_KEY, backendConfig);
+      profile = loadJson(PROFILE_KEY, profile);
+      goals = loadJson(GOALS_KEY, goals);
+      splashEnabled = localStorage.getItem(SPLASH_KEY) !== 'off';
       leads = loadLeads();
       viewMode = localStorage.getItem(VIEW_KEY) || 'cards';
+
+      initLiquidDock();
       bindEvents();
       renderAll();
+      runSplashAnimation(false);
     })();
   </script>
 </body>
