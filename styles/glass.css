@@ -20,7 +20,7 @@
 .more{font-size:12px;border:1px solid #ffffff28;border-radius:30px;min-height:29px;padding:0 11px;background:#ffffff08}
 .history .line:nth-child(n+4){animation:field-in .34s cubic-bezier(.16,.88,.34,1)}
 /* A sliding highlight follows the finger before committing a tab. */
-nav{background:linear-gradient(172deg,#ffffff0e,transparent 60%),#060606b5;box-shadow:inset 0 1px 0 #ffffff4d,inset 0 -1px 0 #ffffff10,0 10px 24px #0009,0 0 24px #ffffff08;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px)}
+nav{background:linear-gradient(172deg,#ffffff0e,transparent 60%),#060606dd;box-shadow:inset 0 1px 0 #ffffff4d,inset 0 -1px 0 #ffffff10,0 10px 24px #0009,0 0 24px #ffffff08;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px)}
 nav:before{
   --x:var(--drag,var(--pos,0));
   transform:translate3d(calc(var(--x)*100%),0,0) scaleX(var(--stretch,1)) rotate(var(--tilt,0deg));
@@ -39,7 +39,7 @@ nav.scrub .hovered svg{transform:translateY(-2px) scale(1.12)}
 nav:not(.scrub) [aria-current=page] svg{animation:settle .45s ease-out}
 @keyframes settle{35%{transform:scale(1.18) translateY(-2px)}75%{transform:scale(.97)}}
 /* Native dialog bounded by the visible Safari viewport. */
-dialog{position:fixed;inset:auto 0 var(--rise,0px);margin:0 auto;width:min(calc(100% - 18px),476px);max-width:calc(100% - 18px);max-height:calc(var(--visible,100dvh) - 24px);margin-bottom:max(9px,env(safe-area-inset-bottom));padding:0 17px 17px;overflow-x:hidden;overflow-y:auto;scroll-padding:66px 0 18px;border:1px solid #ffffff38;border-radius:29px;background:linear-gradient(135deg,#ffffff12,transparent 43%,#ffffff06),#060606d4;box-shadow:inset 0 1px 0 #ffffff4d,0 16px 70px #000c;backdrop-filter:blur(32px);-webkit-backdrop-filter:blur(32px)}
+dialog{position:fixed;inset:auto 0 var(--rise,0px);margin:0 auto;width:min(calc(100% - 18px),476px);max-width:calc(100% - 18px);max-height:calc(var(--visible,100dvh) - 24px);margin-bottom:max(9px,env(safe-area-inset-bottom));padding:0 17px 17px;overflow-x:hidden;overflow-y:auto;scroll-padding:66px 0 18px;border:1px solid #ffffff38;border-radius:29px;background:linear-gradient(135deg,#ffffff12,transparent 43%,#ffffff06),#060606e0;box-shadow:inset 0 1px 0 #ffffff4d,0 16px 70px #000c;backdrop-filter:blur(32px);-webkit-backdrop-filter:blur(32px)}
 dialog.keyboard{margin-bottom:7px;max-height:calc(var(--visible) - 14px)}
 dialog::backdrop{background:#0008;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
 dialog header{padding:12px 0 10px;background:linear-gradient(#111 70%,transparent);margin:0 -17px 3px;padding-inline:17px;border-radius:25px 25px 0 0}
@@ -75,7 +75,24 @@ dialog.auth{width:100%;height:var(--visible,100dvh);max-height:var(--visible,100
 .beam img{mix-blend-mode:screen;filter:drop-shadow(0 0 12px #fff9)}
 .auth-card{position:relative;width:100%;border-radius:38px;padding:33px clamp(21px,6vw,33px) 25px;text-align:center;border:1px solid #fff3;overflow:hidden;background:radial-gradient(ellipse at 0 0,#ffffff4a,transparent 27%),radial-gradient(ellipse at 98% 103%,#ffffff45,transparent 31%),linear-gradient(138deg,#ffffff0a,transparent 55%,#ffffff08),#090909b0;box-shadow:inset 0 1px 0 #ffffff59,inset 0 -1px 0 #ffffff26,0 24px 70px #0009;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
 .auth-card:before,.auth-card:after{content:'';pointer-events:none;position:absolute;width:60%;height:2px;box-shadow:0 0 22px 4px #ffffff42;background:linear-gradient(90deg,transparent,#fff,transparent)}
-.auth-card:before{top:0;left:-5%}.auth-card:after{bottom:0;right:-5%}
+.auth-card:before{top:0;left:-6%}.auth-card:after{bottom:0;right:-6%}
+.auth-card:before,.auth-card:after{height:2px;box-shadow:0 0 15px 3px #ffffff57}
+.auth-card{isolation:isolate;background:radial-gradient(ellipse at 2% 1%,#ffffff66,transparent 25%),radial-gradient(ellipse at 92% 105%,#ffffff63,transparent 25%),linear-gradient(143deg,#ffffff12,transparent 36%,#ffffff04 72%,#ffffff14),#090909b0}
+body:has(dialog[open]) main{filter:blur(6px)}
+body:has(dialog[open]) nav{opacity:0}
+.brand,.brand span{white-space:nowrap;overflow-wrap:normal;flex:none}
+.top{gap:5px}
+@media(max-width:440px){
+  .brand{letter-spacing:.11em;font-size:13px;gap:4px}
+  .brand span{font-size:9px;padding:3px 6px}
+  .quick-profile{gap:6px}
+  .streak-pill{font-size:11px;padding:5px 8px;gap:4px}
+  #account .avatar{width:35px;height:35px;font-size:13px}
+  .section h2{font-size:18px}
+  .more{font-size:11px;white-space:nowrap}
+}
+@media(max-width:365px){.brand span{display:none}.streak-pill{padding-inline:6px}.section h2{font-size:17px}}
+@media(max-width:320px){.brand{font-size:12px;gap:3px}.streak-pill{font-size:10px}.quick-profile{gap:5px}}
 .auth-brand{font-size:10px;letter-spacing:.22em;margin-bottom:12px;color:#cdcdcd}
 .auth-card h2{font-size:clamp(22px,6vw,28px);font-weight:560;text-shadow:0 0 16px #fff3}
 .auth-card p{color:#b9b9b9;font-size:13px;margin:6px 0 32px}

@@ -1,4 +1,4 @@
-const cacheName='atlant-crm-shell-1.0.1-1';
+const cacheName='atlant-crm-shell-1.0.1-2';
 const assets=[
   "atlant-streak.js",
   "styles/glass.css",
@@ -23,12 +23,13 @@ const assets=[
 const paths=new Set(assets.map(path=>new URL(path,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(cacheName);
+  // Install only after every versioned shell resource is available.
   await cache.addAll(assets.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})));
+  await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
   for(const name of await caches.keys())if(name.startsWith('atlant-crm-shell-')&&name!==cacheName)await caches.delete(name);
   await self.clients.claim();
-  for(const client of await self.clients.matchAll({type:"window"}))if(client.url.startsWith(self.registration.scope))client.postMessage("crm-shell-ready");
 })()));
 self.addEventListener('fetch',event=>{
   const req=event.request;

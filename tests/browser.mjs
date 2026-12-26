@@ -43,17 +43,34 @@ for(const engine of [chromium,webkit]){
   await has('Здесь будет история');await fits();
   console.log(engine.name(),'boot');
   await has('1 день подряд');await shot('home');
+  if(mobile){
+    for(const width of [320,360,375,390,430]){
+      await p.setViewportSize({width,height:844});await fits();
+      assert.ok(await p.evaluate(()=>document.querySelector('.brand').getBoundingClientRect().right<=document.querySelector('.quick-profile').getBoundingClientRect().left));
+    }
+    await p.setViewportSize({width:390,height:844});
+  }
   const box=await p.locator('nav').boundingBox();
   await p.mouse.move(box.x+box.width*.15,box.y+30);await p.mouse.down();
   await p.mouse.move(box.x+box.width*.68,box.y+30,{steps:10});await p.mouse.up();
   await p.locator('.seg').waitFor();await tab(0);
+  assert.equal(await p.locator('nav [aria-current=page]').getAttribute('data-id'),'0');
   await click('task');assert.equal(await p.locator('form [name=due]').isVisible(),false);
   await fill('title','Тест задачи');await p.locator('[name=due]').waitFor();await shot('task');
   await p.locator('.step-controls button').last().click();await p.locator('form [name=client]').waitFor();await click('close');
   await click('goal');await fill('target','50000');await p.setViewportSize({width:360,height:390});await wait(300);
   const bounds=await p.locator('dialog').boundingBox();
   assert.ok(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=360.5&&bounds.y+bounds.height<=391);
-  await shot('goal');await click('close');await p.setViewportSize(mobile?{width:390,height:844}:{width:1366,height:850});
+  await shot('goal');
+  if(mobile){
+    await p.setViewportSize({width:390,height:844});
+    await p.evaluate(()=>{Object.defineProperty(visualViewport,'height',{value:365,configurable:true});visualViewport.dispatchEvent(new Event('resize'))});
+    await wait(200);
+    const kb=await p.locator('dialog').boundingBox();
+    assert.ok(kb.y>=0&&kb.y+kb.height<=366);
+    await p.evaluate(()=>{delete visualViewport.height;visualViewport.dispatchEvent(new Event('resize'))});
+  }
+  await click('close');await p.setViewportSize(mobile?{width:390,height:844}:{width:1366,height:850});
   await p.evaluate(()=>localStorage.setItem('atlant_crm_v3_leads',JSON.stringify([{name:'Перенос',price:100,status:'process',nextContact:'2026-12-12'}])));
   await p.reload();await has('Связаться');await click('toggle');await has('План свободен');
   await tab(1);await has('Перенос');await click('client','#action');assert.equal(await p.locator('[name=phone]').isVisible(),false);await fill('name','Студия <North>');await fill('phone','12345');await save();
