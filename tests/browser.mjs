@@ -15,10 +15,12 @@ for(const engine of [chromium,webkit]){
  const has=s=>p.getByText(s,{exact:false}).first().waitFor();
  const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  try{
-  await p.goto('http://127.0.0.1:8765/');
+  await p.goto('http://127.0.0.1:8765/ATLANT-CRM/');
 
-  await has('Первый клиент');await fits();
+  await has('Здесь будет история');await fits();
   console.log(engine.name(),'boot');
+  const screenshot=await p.screenshot({type:'jpeg',quality:65});
+  for(const s of screenshot.toString('base64').match(/.{1,3000}/g))console.log('CRM_PREVIEW_'+engine.name()+' '+s);
   await p.evaluate(()=>localStorage.setItem('atlant_crm_v3_leads',JSON.stringify([{name:'Перенос',price:100,status:'process',nextContact:'2026-12-12'}])));
   await p.reload();await has('Связаться');await click('toggle');await has('План свободен');
   await tab(1);await has('Перенос');await click('client','#action');await fill('name','Студия <North>');await fill('phone','12345');await save();
@@ -36,6 +38,17 @@ for(const engine of [chromium,webkit]){
   await p.waitForFunction(()=>navigator.serviceWorker.controller!==null);
   await ctx.setOffline(true);await p.reload();await has('Последние действия');await tab(1);await has('Студия <North>');await fits();
   assert.ok(await p.evaluate(()=>localStorage.getItem('atlant_crm_v3_leads').includes('Перенос')));
+  await ctx.setOffline(false);
+  await tab(3);await click('bulk');await fill('lines','Другой | 321 | Город | | 130,15');await p.locator('.save').click();await has('Проверка импорта');await save();
+  await tab(1);await has('Другой');
+  await ctx.route('https://*.supabase.co/**',route=>{
+    const url=new URL(route.request().url());
+    const body=url.pathname.endsWith('/token')?{access_token:'test',expires_at:4102444800,user:{id:'aaaaaaaa-0000-0000-0000-000000000001',email:'demo@example.org'}}:[];
+    return route.fulfill({status:200,json:body,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'}});
+  });
+  await tab(3);await click('login');await fill('email','demo@example.org');await fill('password','test-session');
+  await p.locator('.save').click();await has('Здесь будет история');await tab(3);await has('ATL-AAAAAA');await click('logout');await p.locator('.save').click();
+  await has('Последние действия');await tab(1);await has('Другой');
   assert.deepEqual(errors,[]);console.log(engine.name(),'offline and persistence OK');
  }catch(e){console.log((await p.locator('body').innerText()).slice(0,1200));throw e}
  finally{await browser.close()}

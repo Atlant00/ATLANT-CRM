@@ -18,6 +18,8 @@ jobs:
             node tests/model.mjs
             npm install --ignore-scripts --no-save --no-audit playwright@1.56.1
             npx playwright install --with-deps chromium webkit
-            python3 -m http.server 8765 --bind 127.0.0.1 &
+            mkdir -p "$RUNNER_TEMP/public/ATLANT-CRM"
+            cp -R index.html src assets styles manifest.webmanifest sw.js "$RUNNER_TEMP/public/ATLANT-CRM/"
+            python3 -m http.server 8765 --bind 127.0.0.1 -d "$RUNNER_TEMP/public" &
             node tests/browser.mjs
           fi
