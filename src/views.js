@@ -13,7 +13,7 @@ export const dealItem=(d,c)=>btn('deal',`<div class="grow"><b>${esc(d.title)}</b
 function hero(m,target){
   const pct=target?Math.min(100,100*m.revenue/target):0;
   return btn('goal',`<div class="heroInfo"><div class="eyebrow">Выручка · ${new Date().toLocaleString('ru',{month:'long'})}</div><strong>${rub(m.revenue)}</strong><span>${target?'Цель '+rub(target):'Задать цель '+icon('arrow',15)}</span></div>
-  <div class="meter"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${pct} 100"/></svg><b>${target?Math.floor(pct)+'%':icon('target',29)}</b></div>`,'glass hero');
+  ${target?`<div class="meter"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${pct} 100"/></svg><b>${Math.floor(pct)+'%'}</b></div>`:''}`,'glass hero');
 }
 function home(db,ui){
   const m=stats(db),tasks=tasksOf(db).filter(t=>!t.done);
@@ -92,7 +92,7 @@ export function results(db,ui){
 }
 export function profile(db,ui){
   const p=db.prefs,s=ui.session;
-  return `<div class="dashboard"><section><div class="glass identity">${avatar(ui.name,ui.avatar)}<h2>${esc(ui.name)}</h2><small>${esc(s?ui.handle+' · '+s.user.email:'Локальный профиль')}</small>
+  return `<div class="dashboard"><section><div class="glass identity">${avatar(ui.name,ui.avatar)}<h2>${esc(ui.name)}</h2><small>${esc(s?[ui.handle,s.user.email].filter(Boolean).join(' · '):'Локальный профиль')}</small>
   <div class="streak-label"><atlant-streak></atlant-streak></div>
   ${btn('prefs',icon('edit',16)+'Настроить','soft')}</div>
   ${title('ATLANT ID')}<div class="glass panel">
@@ -103,7 +103,7 @@ export function profile(db,ui){
   </div>${title('Управление данными')}<div class="glass panel">
   ${row('export','download','Экспорт','JSON')}${row('import','upload','Импорт','JSON')}</div>
   <p class="hint">Архив доступен в фильтрах клиентов и сделок. Восстановление из JSON добавляет записи без замены базы.</p>
-  <div class="version">ATLANT CRM &nbsp; / &nbsp; 1.0.2</div></section></div>`;
+  <div class="version">ATLANT CRM &nbsp; / &nbsp; 1.0.3</div></section></div>`;
 }
 export function page(db,ui){
   if(!ui.tab)return home(db,ui);

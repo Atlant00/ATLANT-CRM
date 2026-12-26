@@ -20,9 +20,18 @@ export function current(){
   const v=JSON.parse(localStorage.getItem(storage)||'null');
   return v?.user?.id&&v?.access_token?v:null;
 }
-export function idLabel(user){
-  const handle=user?.user_metadata?.atlant_handle||user?.user_metadata?.username;
-  return typeof handle==='string'&&handle.trim()?'@'+handle.trim().replace(/^@+/,''):'ATL-'+user.id.replaceAll('-','').slice(0,6).toUpperCase();
+const numberKey=id=>'atlant:registration:'+id;
+function idLabel(n){
+  return Number.isSafeInteger(n)&&n>0?'ID:'+String(n).padStart(6,'0'):'';
+}
+export function cachedNumber(id){
+  try{return idLabel(Number(localStorage.getItem(numberKey(id))))}catch{return ''}
+}
+export async function accountNumber(id,token){
+  const [row]=await request('/rest/v1/atlant_numbers?select=number&user_id=eq.'+encodeURIComponent(id),token);
+  const label=idLabel(row?.number);
+  if(label)try{localStorage.setItem(numberKey(id),String(row.number))}catch{}
+  return label;
 }
 export async function login(email,password,signup){
   const s=await request(signup?'/auth/v1/signup':'/auth/v1/token?grant_type=password',null,'POST',{email,password});

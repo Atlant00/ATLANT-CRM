@@ -43,6 +43,7 @@ for(const engine of [chromium,webkit]){
   await has('Здесь будет история');await fits();
   console.log(engine.name(),'boot');
   await p.waitForFunction(()=>document.querySelector('.streak-pill atlant-streak')?.textContent==='1');
+  assert.equal(await p.locator('.hero .meter').count(),0);
   await shot('home');
   await has('Статистика');
   assert.equal(await p.locator('.streak-pill svg').count(),1);
@@ -131,6 +132,7 @@ for(const engine of [chromium,webkit]){
       if(!url.hostname.endsWith('.supabase.co'))return real(input,opts);
       const response=body=>new Response(JSON.stringify(body),{status:200,headers:{'Content-Type':'application/json'}});
       if(url.pathname.endsWith('/token'))return response({access_token:'test',expires_at:4102444800,user:{id:'aaaaaaaa-0000-0000-0000-000000000001',email:'demo@example.org'}});
+      if(url.pathname.endsWith('/atlant_numbers'))return response([{number:42}]);
       if(url.pathname.endsWith('/crm_state')){
         if(opts.method==='POST'||opts.method==='PATCH'){
           sessionStorage.setItem('test-cloud',opts.body);
@@ -144,7 +146,7 @@ for(const engine of [chromium,webkit]){
   }
   await p.addInitScript(mockIdentity);await p.evaluate(mockIdentity);
   await tab(3);await click('login');await shot('login');await fill('email','demo@example.org');await fill('password','test-session');
-  await p.locator('.save').click();await has('Здесь будет история');await tab(3);await has('ATL-AAAAAA');await has('Синхронизировано');
+  await p.locator('.save').click();await has('Здесь будет история');await tab(3);await has('ID:000042 · demo@example.org');await has('Синхронизировано');
   await click('localImport');await has('Проверка импорта');await save();
   await p.waitForFunction(()=>JSON.parse(sessionStorage.getItem('test-cloud')||'null')?.payload.clients.length===3);
   // A slow upload cannot block local editing or mark a concurrent edit as sent.

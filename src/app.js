@@ -144,6 +144,11 @@ async function sync(manual=false){
     if(!navigator.onLine)throw Error('Нет сети');
     ui.status='Обмен…';if(ui.tab===3)render();
     const token=await cloud.tokenFor(key);
+    if(!ui.numberChecked)cloud.accountNumber(key,token).then(label=>{
+      if(!label)return;
+      ui.numberChecked=true;
+      if(ui.handle!==label){ui.handle=label;if(ui.tab===3)render()}
+    }).catch(()=>{}); // Keep the cached label while offline, retry on the next sync.
     const profileRequest=account.loaded?null:cloud.profile(key,token).catch(()=>null);
     const [result,profile]=await Promise.all([cloud.exchange(snapshot,key,token),profileRequest]);
     if(profile)account={...profile,loaded:true};
@@ -308,7 +313,7 @@ async function boot(){
   key=ui.session?.user.id||'guest';
   ui.board=localStorage.getItem('atlant-crm-board')!=='false';
   state=await start(key);
-  if(ui.session){ui.handle=cloud.idLabel(ui.session.user);ui.status='Ожидание'}
+  if(ui.session){ui.handle=cloud.cachedNumber(key);ui.status='Ожидание'}
   $('nav').innerHTML=tabs.map(([i,t],idx)=>btn('tab',icon(i)+t,'',idx)).join('');
   liquidDock($('nav'),go);
   render();if(state.warning)toast(state.warning);
