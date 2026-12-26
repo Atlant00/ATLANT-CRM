@@ -1,7 +1,7 @@
 import {day,merge,money,note,unpack,validate} from './model.js';
 import {chartInteraction,report,updateChart} from './analytics.js';
 import {btn,esc,icon,row,small,field,area,dateText,avatar,download,tabs} from './ui.js';
-import {page,results,agenda} from './views.js';
+import {page,results,agenda,initialRows,initialCards,pageSize} from './views.js';
 import {detail,editor,archive,filters,settings} from './forms.js';
 import {stepFields,liquidDock,fitSheet} from './glass.js';
 import {start,write} from './store.js';
@@ -59,15 +59,17 @@ function render(){
   }
   if(root.firstChild!==panel.node)root.replaceChildren(panel.node);
 }
+let transition;
 function go(tab){
+  const scrolled=window.scrollY>0;
   if(modal.open)modal.close();
   const switching=ui.tab!==tab;
   if(switching)ui.expanded=false;
   ui.tab=tab;render();
-  if(window.scrollY)window.scrollTo(0,0);
+  if(scrolled)window.scrollTo(0,0);
   if(switching&&!state.data.prefs.lite&&!reduce.matches){
-    root.getAnimations().forEach(animation=>animation.cancel());
-    root.animate([{opacity:.81,transform:'translate3d(0,3px,0)'},{opacity:1,transform:'none'}],{duration:138,easing:'ease-out'});
+    transition?.cancel();
+    transition=root.animate([{opacity:.81,transform:'translate3d(0,3px,0)'},{opacity:1,transform:'none'}],{duration:138,easing:'ease-out'});
   }
 }
 function refreshResults(){
@@ -205,8 +207,8 @@ async function act(a,id){
     }
     case 'moreRows':{
       const filter=ui[ui.tab];
-      if(id){filter.columns??={};filter.columns[id]=(filter.columns[id]||8)+24}
-      else filter.limit=(filter.limit||24)+24;
+      if(id){filter.columns??={};filter.columns[id]=(filter.columns[id]||initialCards)+pageSize}
+      else filter.limit=(filter.limit||initialRows)+pageSize;
       return refreshResults();
     }
     case 'close':return modal.close();

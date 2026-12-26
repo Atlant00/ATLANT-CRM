@@ -125,7 +125,10 @@ for(const engine of [chromium,webkit]){
       const response=body=>new Response(JSON.stringify(body),{status:200,headers:{'Content-Type':'application/json'}});
       if(url.pathname.endsWith('/token'))return response({access_token:'test',expires_at:4102444800,user:{id:'aaaaaaaa-0000-0000-0000-000000000001',email:'demo@example.org'}});
       if(url.pathname.endsWith('/crm_state')){
-        if(opts.method==='POST'||opts.method==='PATCH')sessionStorage.setItem('test-cloud',opts.body);
+        if(opts.method==='POST'||opts.method==='PATCH'){
+          sessionStorage.setItem('test-cloud',opts.body);
+          if(opts.method==='POST')await new Promise(res=>{window.finishUpload=res});
+        }
         const snapshot=sessionStorage.getItem('test-cloud');
         return response(snapshot?[JSON.parse(snapshot)]:[]);
       }
@@ -137,6 +140,20 @@ for(const engine of [chromium,webkit]){
   await p.locator('.save').click();await has('Здесь будет история');await tab(3);await has('ATL-AAAAAA');await has('Синхронизировано');
   await click('localImport');await has('Проверка импорта');await save();
   await p.waitForFunction(()=>JSON.parse(sessionStorage.getItem('test-cloud')||'null')?.payload.clients.length===3);
+  // A slow upload cannot block local editing or mark a concurrent edit as sent.
+  await p.waitForFunction(()=>typeof window.finishUpload==='function');
+  await click('goal');await fill('target','32000');await save();
+  const localTarget=await p.evaluate(async()=>{
+    const store=await import('./src/store.js');
+    return (await store.read('aaaaaaaa-0000-0000-0000-000000000001')).data.prefs.target;
+  });
+  assert.equal(localTarget,3200000);
+  await p.evaluate(()=>window.finishUpload());
+  await p.waitForFunction(()=>{
+    const row=JSON.parse(sessionStorage.getItem('test-cloud'));
+    return row.revision===2&&row.payload.prefs.target===3200000;
+  });
+  console.log('Concurrent edit during pending upload OK');
   await click('logout');await p.locator('.save').click();
   await has('Последние действия');await tab(1);await has('Другой');
   assert.deepEqual(errors,[]);console.log(engine.name(),'offline and persistence OK');

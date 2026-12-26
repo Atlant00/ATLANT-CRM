@@ -97,11 +97,12 @@ export function updateChart(el,db,ui){
 export function chartInteraction(root,source){
   let tracking;
   function show(el,idx){
+    if(!root.contains(el))return;
     const {db,metric,period}=source(),{points,totals}=series(db,period);
     const i=Math.min(points.length-1,Math.max(-1,idx));
     if(el.getAttribute('aria-valuenow')===String(i+1))return;
     const point=points[i],cursor=el.querySelector('.cursor');
-    const what=point?point.label:'За период',value=format(metric,(point||totals)[metric]);
+    const what=point?point.label:totals[metric]?'За период':'Нет данных',value=format(metric,(point||totals)[metric]);
     root.querySelector('#chart-value').textContent=value;
     root.querySelector('#chart-day').textContent=what;
     el.setAttribute('aria-valuenow',String(i+1));el.setAttribute('aria-valuetext',what+' · '+value);

@@ -17,7 +17,7 @@ function hero(m,target){
 }
 function home(db,ui){
   const m=stats(db),tasks=tasksOf(db).filter(t=>!t.done);
-  const kpi=(a,i,label,n)=>btn(a,`<div>${icon(i)}${icon('arrow',16)}</div><strong>${n}</strong><small>${label}</small>`,'glass kpi');
+  const kpi=(a,i,label,n)=>btn(a,`<div>${icon(i)}${n<1000?icon('arrow',16):''}</div><strong>${n}</strong><small>${label}</small>`,'glass kpi');
   const summary=Object.entries(stages).slice(0,3).map(([k,label])=>{
     const ds=db.deals.filter(d=>!d.archived&&d.stage===k);
     return btn('stage',`<span>${label}</span><b>${ds.length}</b><small>${rub(ds.reduce((s,d)=>s+d.amount,0))}</small>`,'',k);
@@ -36,6 +36,8 @@ export function filterBar(ui){
   const f=ui[ui.tab],filtered=f.mode!=='all'||f.sort!=='newest'||f.owner;
   return `<div class="tools"><div class="search">${icon('search')}<input type="search" aria-label="Поиск" placeholder="${ui.tab===1?'Имя, телефон, заметки':'Сделка, клиент, ответственный'}" value="${esc(f.q)}" id="search"></div>${btn('filter',icon('filter')+(filtered?'<i class="dot"></i>':''),'round','','Фильтры и сортировка')}</div>`;
 }
+// Render a phone viewport plus overscan. Totals and search always use the full data set.
+export const initialRows=12,initialCards=5,pageSize=24;
 const indexes=new WeakMap();
 function indexFor(db){
   if(indexes.has(db))return indexes.get(db);
@@ -71,8 +73,8 @@ export function results(db,ui){
   const val=o=>people?related.get(o.id)?.sum||0:o.amount;
   list.sort((a,b)=>f.sort==='name'?compare.compare(a.name||a.title,b.name||b.title):f.sort==='amount'?val(b)-val(a):f.sort==='due'?(a.due||'z').localeCompare(b.due||'z'):b.created-a.created);
   const n=list.length;
-  const limit=f.limit||24;
-  const more=(remaining,id='')=>remaining>0?btn('moreRows','Показать ещё · '+Math.min(24,remaining),'link add',id):'';
+  const limit=f.limit||initialRows;
+  const more=(remaining,id='')=>remaining>0?btn('moreRows','Показать ещё · '+Math.min(pageSize,remaining),'link add',id):'';
   const count=`<div class="section"><small>${ar?'Архив':f.mode==='all'?'Всего':'Найдено'} · ${n}</small>${people?'':'<b>'+rub(total(list))+'</b>'}</div>`;
   if(!n){
     const filtered=q||f.mode!=='all'||f.owner;
@@ -84,7 +86,7 @@ export function results(db,ui){
   return count+'<div class="board">'+Object.entries(stages).map(([k,name])=>{
     const ds=list.filter(d=>d.stage===k);
     if(!ds.length&&f.mode!=='all')return '';
-    const cap=f.columns?.[k]||8;
+    const cap=f.columns?.[k]||initialCards;
     return `<section class="glass"><div class="section"><b>${name} · ${ds.length}</b><small>${rub(total(ds))}</small></div>${items(ds.slice(0,cap))+more(ds.length-cap,k)||'<small class="vacant">Нет сделок</small>'}</section>`;
   }).join('')+'</div>';
 }

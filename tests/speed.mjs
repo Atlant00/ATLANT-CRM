@@ -71,7 +71,7 @@ try{
     return metrics;
    });
    console.log('PERF',engine.name(),'ms [median,p95,max]',JSON.stringify(timings));
-   assert.equal(timings.visible,24);assert.equal(timings.more,48);
+   assert.equal(timings.visible,12);assert.equal(timings.more,36);
    assert.deepEqual(errors,[]);
   }finally{await browser.close()}
  }
