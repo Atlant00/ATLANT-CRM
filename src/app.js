@@ -1,10 +1,12 @@
-import {day,blank,csv,legacy,merge,money,note,unpack,validate} from './model.js';
+import {day,merge,money,note,unpack,validate} from './model.js';
 import {btn,esc,icon,row,small,field,area,fileData,avatar,download,tabs} from './ui.js';
-import {page,results,activity,agenda,taskItem} from './views.js';
+import {page,results,agenda} from './views.js';
 import {detail,editor,archive,filters,settings} from './forms.js';
-import {read,start,write} from './store.js';
+import {stepFields,liquidDock,fitSheet} from './glass.js';
+import {start,write} from './store.js';
 import * as cloud from './cloud.js';
 const $=s=>document.querySelector(s), modal=$('dialog'), form=$('form');
+const resizeSheet=fitSheet(modal);
 const freshFilter=()=>({q:'',sort:'newest',mode:'all',owner:''});
 const ui={tab:0,board:true,1:freshFilter(),2:freshFilter(),status:'На устройстве'};
 let state,key,account={},timer,handler,saving=false,conflict=null,editing=false,queue=Promise.resolve();
@@ -29,13 +31,23 @@ function render(){
   document.querySelectorAll('nav button').forEach((el,i)=>el.setAttribute('aria-current',i===ui.tab?'page':'false'));
 }
 function go(tab){
-  modal.close();ui.tab=tab;render();window.scrollTo(0,0);
+  modal.close();if(ui.tab!==tab)ui.expanded=false;ui.tab=tab;render();window.scrollTo(0,0);
   if(!state.data.prefs.lite&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#view').animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'});
 }
 function sheet(name,body,cb,ok='Сохранить'){
   handler=cb;
+  modal.classList.remove('auth');
   form.innerHTML=`<header><h2 id="modalTitle">${esc(name)}</h2>${small('close','close','Закрыть')}</header><div class="body">${body}</div><div id="error" role="alert"></div>${cb?'<button class="primary save" type="submit">'+esc(ok)+'</button>':''}`;
+  if(form.querySelector('.auth-card')){
+    modal.classList.add('auth');
+    const submit=form.querySelector('.save');
+    submit.setAttribute('aria-label',ok);submit.innerHTML=icon('right',19);
+    form.querySelector('.password').append(submit);
+    form.querySelector('.auth-card').append(form.querySelector('#error'));
+  }
+  if(form.querySelector('[name=phone], [name=title]'))stepFields(form);
   if(!modal.open)modal.showModal();
+  resizeSheet();
   modal.scrollTop=0;form.querySelector('header button').focus({preventScroll:true});
 }
 modal.addEventListener('cancel',e=>{if(saving)e.preventDefault()});
@@ -106,7 +118,17 @@ function preview(incoming){
   sheet('Проверка импорта',`<p>Новых клиентов — ${added[0]}<br>Сделок — ${added[1]}<br>Задач — ${added[2]}</p><small>Записи с новыми идентификаторами добавятся в ${ui.session?'аккаунт ATLANT ID':'локальную базу'}. Повторная загрузка старого формата может создать дубликаты.</small>`,()=>change(d=>{merge(d,incoming);note(d,'Импорт данных')}),'Добавить');
 }
 function auth(signup){
-  sheet(signup?'Создать ATLANT ID':'Войти в ATLANT ID',field('Почта','email','','email','required autocomplete="email"')+field('Пароль','password','','password','required minlength="6" autocomplete="'+(signup?'new-password':'current-password')+'"')+btn(signup?'login':'signup',signup?'Уже есть аккаунт':'Создать аккаунт','link'),async f=>{
+  const headline=signup?'Создать ATLANT ID':'С возвращением';
+  const details=signup?'Один аккаунт для всех приложений':'Войдите в свой аккаунт ATLANT';
+  const hint=signup?'new-password':'current-password';
+  const card='<div class="beam" aria-hidden="true"><img src="./assets/icon.svg" width="62" height="62" alt=""></div>'+
+    '<section class="auth-card"><div class="auth-brand">ATLANT ID</div><h2>'+headline+'</h2><p>'+details+'</p>'+
+    '<input aria-label="Почта" type="email" name="email" placeholder="Электронная почта" autocomplete="email" required>'+
+    '<div class="password"><input aria-label="Пароль" placeholder="Пароль" name="password" type="password" autocomplete="'+hint+'" minlength="6" required></div>'+
+    '<div class="auth-options">'+btn(signup?'login':'signup',signup?'Уже есть аккаунт · Войти':'Регистрация','auth-switch')+
+    (!signup&&localStorage.getItem('atlant-id-auth-v2')?btn('connect','Через ATLANT ID','link'):'')+'</div></section>'+
+    btn('close','Продолжить на устройстве','local-only');
+  sheet(headline,card,async f=>{
     if(await cloud.login(f.email,f.password,signup))location.reload();
     else sheet('Подтвердите почту','<p>Откройте ссылку из письма и вернитесь для входа.</p>'+btn('login','Войти','primary'));
   },signup?'Создать':'Войти');
@@ -120,7 +142,7 @@ async function act(a,id){
     case 'peopleTab':ui[1]=freshFilter();return go(1);
     case 'stage':case 'openTab':ui[2]={...freshFilter(),mode:id||'active'};return go(2);
     case 'agenda':return sheet('Все задачи',agenda(db)+db.tasks.filter(t=>t.archived).map(t=>row('task','archive',t.title,'Архив',t.id)).join(''));
-    case 'events':return sheet('История',db.events.map(activity).join(''));
+    case 'expand':ui.expanded=!ui.expanded;return render();
     case 'board':case 'list':ui.board=a==='board';localStorage.setItem('atlant-crm-board',String(ui.board));return render();
     case 'filter':return filters(ctx);
     case 'reset':ui[ui.tab]=freshFilter();modal.close();return render();
@@ -156,22 +178,13 @@ async function act(a,id){
     case 'localImport':{
       const local=await start('guest');if(local.warning)throw Error(local.warning);return preview(local.data);
     }
-    case 'old':return download(localStorage.getItem('atlant_crm_v3_leads'),'atlant-v3.json');
     case 'export':return download(JSON.stringify(db,null,2),'atlant-crm-'+day()+'.json');
-    case 'csv':return download(csv(db),'atlant-crm-'+day()+'.csv','text/csv;charset=utf-8');
     case 'import':return sheet('Импорт JSON',field('Резервная копия CRM или v3','json','','file','accept=".json,application/json" required'),async f=>{
       if(f.json.size>50000000)throw Error('Размер файла превышает 50 МБ');
       let data;try{data=JSON.parse(await f.json.text())}catch{throw Error('Не удалось прочитать JSON')}
       preview(unpack(data));
     },'Проверить');
-    case 'bulk':return sheet('Добавить из списка','<small>Одна строка на клиента. Порядок полей — имя | телефон | адрес | ссылки | сумма.</small>'+area('Список','lines'),f=>{
-      if(!f.lines)throw Error('Вставьте список');
-      preview(legacy(f.lines.split(/\r?\n/).filter(s=>s.trim()).map(line=>{
-        const [name,phone,address,links,price,...other]=line.split('|').map(v=>v.trim());
-        if(other.length)throw Error('В строке больше пяти полей');
-        return {name,phone,address,links,price};
-      })));
-    },'Проверить');
+
   }
 }
 document.addEventListener('click',e=>{
@@ -196,10 +209,10 @@ async function boot(){
   if(ui.session?.linked&&JSON.parse(localStorage.getItem('atlant-id-auth-v2')||'null')?.user?.id!==ui.session.user.id){await cloud.logout();ui.session=null}
   key=ui.session?.user.id||'guest';
   ui.board=localStorage.getItem('atlant-crm-board')!=='false';
-  ui.old=!!localStorage.getItem('atlant_crm_v3_leads');
   state=await start(key);
   if(ui.session){ui.handle=cloud.idLabel(ui.session.user);ui.status='Ожидание'}
   $('nav').innerHTML=tabs.map(([i,t],idx)=>btn('tab',icon(i)+t,'',idx)).join('');
+  liquidDock($('nav'),go);
   render();if(state.warning)toast(state.warning);
   if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>toast('Офлайн-запуск недоступен'));
   schedule(100);

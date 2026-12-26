@@ -1,7 +1,7 @@
 name: CRM verification
 on:
   push:
-    branches: [crm-1.0, main]
+    branches: [crm-1.0, glass-streak-1-0-1, main]
 permissions:
   contents: read
 jobs:
@@ -21,10 +21,44 @@ jobs:
         run: |
           npm install --ignore-scripts --no-save --no-audit playwright@1.56.1
           npx playwright install --with-deps chromium webkit
+      - uses: actions/checkout@v6
+        if: github.ref_name != 'main'
+        with:
+          repository: Atlant00/ATLANT-Finance
+          ref: 797955334101773792531305ff36f7a406148fe0
+          path: ecosystem/ATLANT-Finance
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        if: github.ref_name != 'main'
+        with:
+          repository: Atlant00/ATLANT-Tasks
+          ref: af4090752e9ad1875bcdb6b75d9b1099e79ddc1d
+          path: ecosystem/ATLANT-Tasks
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        if: github.ref_name != 'main'
+        with:
+          repository: Atlant00/ATLANT-Workout
+          ref: 55eac58d769ca05c065f6040beb8b36d1b257f1b
+          path: ecosystem/ATLANT-Workout
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        if: github.ref_name != 'main'
+        with:
+          repository: Atlant00/Atlant-ID
+          ref: 37411f3a0b35898b21b118ae726eee18e5246710
+          path: ecosystem/Atlant-ID
+          persist-credentials: false
       - name: Browser scenarios including origin shutdown
         if: github.ref_name != 'main'
         timeout-minutes: 3
         run: |
           mkdir -p "$RUNNER_TEMP/public/ATLANT-CRM"
-          cp -R index.html src assets styles manifest.webmanifest sw.js "$RUNNER_TEMP/public/ATLANT-CRM/"
+          cp -R index.html src assets styles manifest.webmanifest sw.js atlant-streak.js "$RUNNER_TEMP/public/ATLANT-CRM/"
+          for site in ecosystem/*; do
+            git -C "$site" archive HEAD --format=tar --prefix="$(basename "$site")/" | tar -xf - -C "$RUNNER_TEMP/public"
+          done
           timeout 130 node tests/browser.mjs
+      - name: Shared streak across apps
+        if: github.ref_name != 'main' && always()
+        run: timeout 90 node tests/ecosystem.mjs

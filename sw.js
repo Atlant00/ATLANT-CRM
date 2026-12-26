@@ -1,5 +1,8 @@
-const cacheName='atlant-crm-shell-1.0.0-2';
+const cacheName='atlant-crm-shell-1.0.1-1';
 const assets=[
+  "atlant-streak.js",
+  "styles/glass.css",
+  "src/glass.js",
   "src/model.js",
   "src/store.js",
   "src/cloud.js",
@@ -25,6 +28,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
   for(const name of await caches.keys())if(name.startsWith('atlant-crm-shell-')&&name!==cacheName)await caches.delete(name);
   await self.clients.claim();
+  for(const client of await self.clients.matchAll({type:"window"}))if(client.url.startsWith(self.registration.scope))client.postMessage("crm-shell-ready");
 })()));
 self.addEventListener('fetch',event=>{
   const req=event.request;

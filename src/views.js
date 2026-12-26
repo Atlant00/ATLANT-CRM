@@ -13,7 +13,7 @@ function hero(m,target){
   return btn('goal',`<div class="heroInfo"><div class="eyebrow">Выручка · ${new Date().toLocaleString('ru',{month:'long'})}</div><strong>${rub(m.revenue)}</strong><span>${target?'Цель '+rub(target):'Задать цель '+icon('arrow',15)}</span></div>
   <div class="meter"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${pct} 100"/></svg><b>${target?Math.floor(pct)+'%':icon('target',29)}</b></div>`,'glass hero');
 }
-function home(db){
+function home(db,ui){
   const m=stats(db),tasks=tasksOf(db).filter(t=>!t.done);
   const kpi=(a,i,label,n)=>btn(a,`<div>${icon(i)}${icon('arrow',16)}</div><strong>${n}</strong><small>${label}</small>`,'glass kpi');
   const summary=Object.entries(stages).slice(0,3).map(([k,label])=>{
@@ -26,8 +26,8 @@ function home(db){
   <section>${title('Ближайшие дела',btn('agenda','Все '+icon('right',14),'link'))}
   <div class="glass panel">${tasks.length?tasks.slice(0,5).map(taskItem).join(''):empty('calendar','План свободен','Назначьте звонок или встречу')}
   ${btn('task',icon('plus',18)+'Добавить задачу','link add')}</div>
-  ${title('Последние действия',db.events.length?btn('events','Все '+icon('right',14),'link'):'')}
-  <div class="glass panel">${db.events.slice(0,5).map(activity).join('')||empty('pulse','Здесь будет история','Начните с первого клиента',btn('client','Добавить клиента','soft'))}</div></section></div>`;
+  ${title('Последние действия',db.events.length>3?btn('expand',ui.expanded?'Свернуть':'Показать ещё','link more'):'')}
+  <div class="glass panel history">${db.events.slice(0,ui.expanded?db.events.length:3).map(activity).join('')||empty('pulse','Здесь будет история','Начните с первого клиента',btn('client','Добавить клиента','soft'))}</div></section></div>`;
 }
 export function filterBar(ui){
   const f=ui[ui.tab],filtered=f.mode!=='all'||f.sort!=='newest'||f.owner;
@@ -74,6 +74,7 @@ export function results(db,ui){
 export function profile(db,ui){
   const p=db.prefs,s=ui.session;
   return `<div class="dashboard"><section><div class="glass identity">${avatar(ui.name,ui.avatar)}<h2>${esc(ui.name)}</h2><small>${esc(s?ui.handle+' · '+s.user.email:'Локальный профиль')}</small>
+  <div class="streak-label"><i>✦</i> Серия ATLANT <atlant-streak></atlant-streak></div>
   ${btn('prefs',icon('edit',16)+'Настроить','soft')}</div>
   ${title('ATLANT ID')}<div class="glass panel">
   ${s?row('sync','cloud','Синхронизация',ui.status)+row('localImport','download','Добавить записи с устройства')+row('logout','exit','Выйти из CRM'):row('login','cloud','Войти в ATLANT ID')+row('connect','user','Использовать открытый ATLANT ID')}
@@ -81,12 +82,12 @@ export function profile(db,ui){
   <section>${title('Настройки')}<div class="glass panel">
   ${row('goal','target','Цель месяца',p.target?rub(p.target):'Задать')}${row('motion','pulse','Меньше движения',p.lite?'Вкл':'Выкл')}
   </div>${title('Управление данными')}<div class="glass panel">
-  ${row('export','download','Резервная копия','JSON')}${row('csv','download','Клиенты и сделки','CSV')}${row('import','upload','Импорт из файла','JSON')}${row('bulk','people','Вставить список')}${!s&&ui.old?row('old','archive','Скачать исходные лиды v3'):''}</div>
+  ${row('export','download','Экспорт','JSON')}${row('import','upload','Импорт','JSON')}</div>
   <p class="hint">Архив доступен в фильтрах клиентов и сделок. Восстановление из JSON добавляет записи без замены базы.</p>
-  <div class="version">ATLANT CRM &nbsp; / &nbsp; 1.0.0</div></section></div>`;
+  <div class="version">ATLANT CRM &nbsp; / &nbsp; 1.0.1</div></section></div>`;
 }
 export function page(db,ui){
-  if(!ui.tab)return home(db);
+  if(!ui.tab)return home(db,ui);
   if(ui.tab===3)return profile(db,ui);
   return (ui.tab===2?`<div class="seg">${btn('board','Воронка',ui.board?'on':'')}${btn('list','Список',!ui.board?'on':'')}</div>`:'')+filterBar(ui)+'<section id="results">'+results(db,ui)+'</section>';
 }

@@ -29,6 +29,12 @@ for(const engine of [chromium,webkit]){
  const tab=n=>p.locator('nav button').nth(n).click();
  const fill=(k,s)=>p.locator('form [name="'+k+'"]').fill(s);
  const save=async()=>{await p.locator('.save').click();await p.locator('dialog').waitFor({state:'hidden'})};
+ const shot=async label=>{
+  if(!mobile)return;
+  await wait(500);
+  const bytes=await p.screenshot({type:'jpeg',quality:68});
+  for(const s of bytes.toString('base64').match(/.{1,3500}/g))console.log('PREVIEW_'+label+' '+s);
+ };
  const has=s=>p.getByText(s,{exact:false}).first().waitFor();
  const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  try{
@@ -36,13 +42,26 @@ for(const engine of [chromium,webkit]){
 
   await has('Здесь будет история');await fits();
   console.log(engine.name(),'boot');
+  await has('1 день подряд');await shot('home');
+  const box=await p.locator('nav').boundingBox();
+  await p.mouse.move(box.x+box.width*.15,box.y+30);await p.mouse.down();
+  await p.mouse.move(box.x+box.width*.68,box.y+30,{steps:10});await p.mouse.up();
+  await p.locator('.seg').waitFor();await tab(0);
+  await click('task');assert.equal(await p.locator('form [name=due]').isVisible(),false);
+  await fill('title','Тест задачи');await p.locator('[name=due]').waitFor();await shot('task');
+  await p.locator('.step-controls button').last().click();await p.locator('form [name=client]').waitFor();await click('close');
+  await click('goal');await fill('target','50000');await p.setViewportSize({width:360,height:390});await wait(300);
+  const bounds=await p.locator('dialog').boundingBox();
+  assert.ok(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=360.5&&bounds.y+bounds.height<=391);
+  await shot('goal');await click('close');await p.setViewportSize(mobile?{width:390,height:844}:{width:1366,height:850});
   await p.evaluate(()=>localStorage.setItem('atlant_crm_v3_leads',JSON.stringify([{name:'Перенос',price:100,status:'process',nextContact:'2026-12-12'}])));
   await p.reload();await has('Связаться');await click('toggle');await has('План свободен');
-  await tab(1);await has('Перенос');await click('client','#action');await fill('name','Студия <North>');await fill('phone','12345');await save();
+  await tab(1);await has('Перенос');await click('client','#action');assert.equal(await p.locator('[name=phone]').isVisible(),false);await fill('name','Студия <North>');await fill('phone','12345');await save();
   await p.locator('#search').fill('12345');await click('detail');await click('contact');await fill('text','Встреча в среду');await save();
-  await click('detail');await has('Встреча в среду');await click('newDeal');await fill('title','Аудит');await fill('amount','12500,50');
+  await click('detail');await has('Встреча в среду');await click('newDeal');await fill('title','Аудит');await p.locator('form [name=client]').waitFor();await p.locator('.step-controls button').last().click();await fill('amount','12500,50');
   await p.selectOption('form [name=stage]','won');await save();
-  await tab(0);assert.ok((await p.locator('.hero strong').textContent()).replace(/\s/g,'').includes('12500,5'));
+  await tab(0);assert.equal(await p.locator('.history .line').count(),3);await click('expand');assert.ok(await p.locator('.history .line').count()>3);await click('expand');
+  assert.ok((await p.locator('.hero strong').textContent()).replace(/\s/g,'').includes('12500,5'));
   await click('goal');await fill('target','25000');await save();await has('50%');
   await tab(2);await fits();await click('list');await has('Аудит');await click('filter');await p.selectOption('[name=mode]','won');await save();
   assert.equal(await p.locator('#results .item').count(),1);
@@ -57,7 +76,8 @@ for(const engine of [chromium,webkit]){
   await p.goto(root+'index.html?restart=1');await has('Последние действия');await tab(1);await has('Студия <North>');await fits();
   assert.ok(await p.evaluate(()=>localStorage.getItem('atlant_crm_v3_leads').includes('Перенос')));
   server=await serve();if(!mobile)await ctx.setOffline(false);
-  await tab(3);await click('bulk');await fill('lines','Другой | 321 | Город | | 130,15');await p.locator('.save').click();await has('Проверка импорта');await save();
+  await tab(3);assert.equal(await p.locator('[data-act=bulk],[data-act=csv]').count(),0);
+  await click('import');await p.setInputFiles('[name=json]',{name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify([{name:'Другой',price:130.15}]))});await p.locator('.save').click();await has('Проверка импорта');await save();
   await tab(1);await has('Другой');
   // Match requests before the browser's network stack or service worker can see them.
   function mockIdentity(){
@@ -76,7 +96,7 @@ for(const engine of [chromium,webkit]){
     };
   }
   await p.addInitScript(mockIdentity);await p.evaluate(mockIdentity);
-  await tab(3);await click('login');await fill('email','demo@example.org');await fill('password','test-session');
+  await tab(3);await click('login');await shot('login');await fill('email','demo@example.org');await fill('password','test-session');
   await p.locator('.save').click();await has('Здесь будет история');await tab(3);await has('ATL-AAAAAA');await has('Синхронизировано');
   await click('localImport');await has('Проверка импорта');await save();
   await p.waitForFunction(()=>JSON.parse(sessionStorage.getItem('test-cloud')||'null')?.payload.clients.length===3);

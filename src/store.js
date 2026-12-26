@@ -45,7 +45,7 @@ export async function start(key){
         initial.data=legacy(old??[],profile,goals);
         return await write(key,initial);
       }
-    }catch{initial.warning='Не удалось перенести v3. Исходные данные сохранены. Можно скачать их в профиле.'}
+    }catch{initial.warning='Не удалось перенести v3. Исходные данные сохранены. Проверьте резервную копию v3.'}
   }
   return initial;
 }
