@@ -1,7 +1,7 @@
 name: CRM verification
 on:
   push:
-    branches: [crm-motion-1-0-5, atlant-centered-editor-v1, crm-1.0, glass-streak-1-0-1, iphone-insights-1-0-2, main]
+    branches: [atlant-motion-continuous, crm-motion-1-0-5, atlant-centered-editor-v1, crm-1.0, glass-streak-1-0-1, iphone-insights-1-0-2, main]
 permissions:
   contents: read
 jobs:
@@ -65,3 +65,13 @@ jobs:
       - name: Shared streak across apps
         if: github.ref_name != 'main' && always()
         run: timeout 90 node tests/ecosystem.mjs
+
+      - uses: actions/checkout@v6
+        if: github.ref_name == 'atlant-motion-continuous'
+        with:
+          ref: 82b2450a4ef2ce5d73d60e843cae422c4be885ff
+          path: previous
+          persist-credentials: false
+      - name: Continuous gestures and frame intervals
+        if: github.ref_name == 'atlant-motion-continuous'
+        run: node tests/continuous.mjs crm

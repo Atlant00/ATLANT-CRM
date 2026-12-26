@@ -105,8 +105,8 @@
  .metric-switch:has(button:nth-child(2)[aria-pressed=true]):before{transform:translateX(calc(100% + 3px)) scaleX(.68)}
  .metric-switch:has(button:nth-child(3)[aria-pressed=true]):before{transform:translateX(calc(200% + 6px)) scaleX(.68)}
 }
-nav:before{transition:transform .27s cubic-bezier(.2,.88,.26,1.08)}
-nav.scrub:before{transition:none}
+nav .dock-lens{transition:transform .27s cubic-bezier(.2,.88,.26,1.08)}
+nav.scrub .dock-lens{transition:none}
 nav button{transition:color .14s,transform .2s var(--glide)}
 nav button:active{transform:scale(.94)}
 dialog:not(.auth)::backdrop{background:#000a;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
@@ -118,3 +118,10 @@ dialog.editor .editor-page:not([hidden]),.chart-main,#toast:not(:empty){animatio
 @keyframes float-in{from{transform:translate3d(0,6px,0) scale(.99);opacity:.76}}
 @keyframes soft-in{from{opacity:.68}}
 @media(prefers-reduced-motion:reduce){dialog:not(.auth)[open] form,dialog.editor .editor-page:not([hidden]),.chart-main,#toast:not(:empty){animation:none}}
+
+#results-1,#results-2,.history{contain:layout style}
+.history .line:nth-child(n+7){animation:none}
+.board{overscroll-behavior-inline:contain;scroll-snap-type:x proximity}
+.board .item,.panel .item{touch-action:manipulation}
+.chart-readout{font-variant-numeric:tabular-nums}
+.chart-main .cursor{pointer-events:none}

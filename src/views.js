@@ -15,6 +15,11 @@ function hero(m,target){
   return btn('goal',`<div class="heroInfo"><div class="eyebrow">Выручка · ${new Date().toLocaleString('ru',{month:'long'}).replace(/[а-яё]+/giu,w=>w[0].toUpperCase()+w.slice(1))}</div><strong>${rub(m.revenue)}</strong><span>${target?'Цель '+rub(target):'Задать цель '+icon('arrow',15)}</span></div>
   ${target?`<div class="meter"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${pct} 100"/></svg><b>${Math.floor(pct)+'%'}</b></div>`:''}`,'glass hero');
 }
+export function historyRows(db,ui){
+  const count=ui.expanded?ui.historyLimit||30:3
+  return db.events.slice(0,count).map(activity).join('')+
+    (ui.expanded&&db.events.length>count?btn('moreHistory','Показать ещё','link add'):'')
+}
 function home(db,ui){
   const m=stats(db),tasks=tasksOf(db).filter(t=>!t.done);
   const kpi=(a,i,label,n)=>btn(a,`<div>${icon(i)}${n<1000?icon('arrow',16):''}</div><strong>${n}</strong><small>${label}</small>`,'glass kpi');
@@ -30,7 +35,7 @@ function home(db,ui){
   <div class="glass panel">${tasks.length?tasks.slice(0,5).map(taskItem).join(''):empty('calendar','План свободен','Назначьте звонок или встречу')}
   ${btn('task',icon('plus',18)+'Добавить задачу','link add')}</div>
   ${title('Последние действия',db.events.length>3?btn('expand',ui.expanded?'Свернуть':'Показать ещё','link more'):'')}
-  <div class="glass panel history">${db.events.slice(0,ui.expanded?db.events.length:3).map(activity).join('')||empty('pulse','Здесь будет история','Начните с первого клиента',btn('client','Добавить клиента','soft'))}</div></section></div>`;
+  <div class="glass panel history">${historyRows(db,ui)||empty('pulse','Здесь будет история','Начните с первого клиента',btn('client','Добавить клиента','soft'))}</div></section></div>`;
 }
 export function filterBar(ui){
   const f=ui[ui.tab],filtered=f.mode!=='all'||f.sort!=='newest'||f.owner;
@@ -55,7 +60,8 @@ function indexFor(db){
   const result={clients,text,related,newest:[null,sorted(db.clients),sorted(db.deals)]};indexes.set(db,result);return result;
 }
 const compare=new Intl.Collator('ru',{numeric:true});
-export function results(db,ui){
+function clientRow(c,related){return btn('detail',`${avatar(c.name)}<div class="grow"><b>${esc(c.name)}</b><small>${esc(c.phone||c.email||'Нет контактов')}</small></div><div class="end">${rub(related.get(c.id)?.sum||0)}<small>Сделок · ${related.get(c.id)?.names.length||0}</small></div>${icon('right',15)}`,'line item',c.id)}
+export function results(db,ui,patch=null){
   const f=ui[ui.tab],people=ui.tab===1,q=f.q.trim().toLowerCase(),ar=f.mode==='archive';
   const {clients:clientById,text,related,newest}=indexFor(db);
   const total=a=>a.reduce((s,d)=>s+d.amount,0);
@@ -82,7 +88,28 @@ export function results(db,ui){
     const filtered=q||f.mode!=='all'||f.owner;
     return count+'<div class="glass">'+(filtered?empty('search','Ничего не найдено','Попробуйте другие условия',btn('reset','Сбросить','soft')):empty(people?'people':'deal',people?'Первый клиент':'Первая сделка',people?'Сохраните контакт и запланируйте звонок':'Укажите клиента, сумму и этап',btn(people?'client':'deal',people?'Добавить клиента':'Создать сделку','primary')) )+'</div>';
   }
-  if(people)return count+'<div class="glass panel">'+list.slice(0,limit).map(c=>btn('detail',`${avatar(c.name)}<div class="grow"><b>${esc(c.name)}</b><small>${esc(c.phone||c.email||'Нет контактов')}</small></div><div class="end">${rub(val(c))}<small>Сделок · ${related.get(c.id)?.names.length||0}</small></div>${icon('right',15)}`,'line item',c.id)).join('')+more(n-limit)+'</div>';
+  if(people&&patch&&patch.querySelector('.panel .item')){
+    const panel=patch.querySelector('.panel')
+    const visible=list.slice(0,limit)
+    const nodes=new Map(Array.from(panel.querySelectorAll('.item'),node=>[node.dataset.id,node]))
+    const wanted=new Set(visible.map(c=>c.id))
+    for(const [id,node] of nodes)if(!wanted.has(id))node.remove()
+    const label=patch.querySelector('.section small')
+    label.textContent=(ar?'Архив':f.mode==='all'?'Всего':'Найдено')+' · '+n
+    const footer=panel.querySelector('[data-act=moreRows]')
+    if(footer)footer.remove()
+    visible.forEach((c,i)=>{
+      const target=panel.children[i]
+      if(target?.dataset.id===c.id)return
+      const old=nodes.get(c.id)
+      if(old)panel.insertBefore(old,target||null)
+      else if(target)target.insertAdjacentHTML('beforebegin',clientRow(c,related))
+      else panel.insertAdjacentHTML('beforeend',clientRow(c,related))
+    })
+    if(n>limit)panel.insertAdjacentHTML('beforeend',more(n-limit))
+    return null
+  }
+  if(people)return count+'<div class="glass panel">'+list.slice(0,limit).map(c=>clientRow(c,related)).join('')+more(n-limit)+'</div>'; 
   const items=ds=>ds.map(d=>dealItem(d,clientById.get(d.client))).join('');
   if(!ui.board)return count+'<div class="glass panel">'+items(list.slice(0,limit))+more(n-limit)+'</div>';
   return count+'<div class="board">'+Object.entries(stages).map(([k,name])=>{
@@ -105,7 +132,7 @@ export function profile(db,ui){
   </div>${title('Управление данными')}<div class="glass panel">
   ${row('export','download','Экспорт','JSON')}${row('import','upload','Импорт','JSON')}</div>
   <p class="hint">Архив доступен в фильтрах клиентов и сделок. Восстановление из JSON добавляет записи без замены базы.</p>
-  <div class="version">ATLANT CRM &nbsp; / &nbsp; 1.0.5</div></section></div>`;
+  <div class="version">ATLANT CRM &nbsp; / &nbsp; 1.0.6</div></section></div>`;
 }
 export function page(db,ui){
   if(!ui.tab)return home(db,ui);

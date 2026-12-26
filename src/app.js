@@ -1,7 +1,7 @@
 import {day,merge,money,note,unpack,validate} from './model.js';
 import {chartInteraction,report,updateChart} from './analytics.js';
 import {btn,esc,icon,row,small,field,area,dateText,avatar,download,tabs} from './ui.js';
-import {page,results,agenda,initialRows,initialCards,pageSize} from './views.js';
+import {page,results,historyRows,agenda,initialRows,initialCards,pageSize} from './views.js';
 import {detail,editor,archive,filters,settings} from './forms.js';
 import {stepFields,liquidDock,fitSheet} from './glass.js';
 import {start,write} from './store.js';
@@ -25,7 +25,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let visiblePanel,previousData,previousDay,previousAvatar,previousName,selected=-1;
 function signature(view){
   if(!view.tab)return [view.metric,view.period,!!view.expanded].join(':');
-  if(view.tab===3)return [view.status,view.name,view.handle].join(':');
+  if(view.tab===3)return [view.name,view.handle].join(':');
   return JSON.stringify([view.tab===2&&view.board,view[view.tab]]);
 }
 function panelFor(view){
@@ -41,6 +41,11 @@ function panelFor(view){
     panel.recent=new Map();
     panel.node.innerHTML=page(state.data,view);
     panel.sig=sig;
+  }
+  if(view.tab===3&&panel.status!==view.status){
+    const el=panel.node.querySelector('[data-act=sync] small');
+    if(el)el.textContent=view.status;
+    panel.status=view.status;
   }
   return panel;
 }
@@ -101,20 +106,23 @@ function render(){
   }
 }
 let transition;
-function go(tab){
-  const scrolled=window.scrollY>0;
+const offsets=[];
+function go(tab,shortcut=false){
+  const currentY=window.scrollY;
+  offsets[ui.tab]=currentY;
   if(modal.open)modal.close();
   const direction=Math.sign(tab-ui.tab);
   const switching=direction!==0;
-  if(switching)ui.expanded=false;
+  if(shortcut)offsets[tab]=0;
   ui.tab=tab;render();
-  if(scrolled)window.scrollTo(0,0);
+  const target=switching?offsets[tab]||0:0;
+  if(currentY!==target)window.scrollTo({top:target,behavior:!switching&&!reduce.matches&&!state.data.prefs.lite?'smooth':'instant'});
   if(switching&&!state.data.prefs.lite&&!reduce.matches){
     transition?.cancel();
     transition=visiblePanel.node.animate([
-      {opacity:.72,transform:'translate3d('+direction*12+'px,0,0)'},
+      {opacity:.88,transform:'translate3d('+direction*8+'px,0,0)'},
       {opacity:1,transform:'translate3d(0,0,0)'}
-    ],{duration:205,easing:'cubic-bezier(.18,.8,.24,1)'});
+    ],{duration:178,easing:'cubic-bezier(.18,.8,.24,1)'});
   }
 }
 function refreshResults(){
@@ -122,6 +130,12 @@ function refreshResults(){
   if(!box)return;
   const panel=panels.get(ui.tab),sig=signature(ui);
   if(sig===panel.sig)return;
+  if(ui.tab===1){
+    const html=results(state.data,ui,box)
+    if(html!==null)box.innerHTML=html
+    panel.sig=sig
+    return
+  }
   // Keep a short history of small lists for backspacing. Discard on data changes.
   const recent=panel.recent;
   const scroll=box.querySelector('.board')?.scrollLeft;
@@ -264,7 +278,7 @@ async function act(a,id){
     case 'tab':return go(+id);
     case 'report':return sheet('Статистика',report(db,ui.period));
     case 'period':case 'metric':{
-      if(ui.tab!==0)return;
+      if(ui.tab!==0||String(ui[a])===id)return;
       ui[a]=a==='period'?Number(id):id;
       updateChart($('#statistics'),db,ui);panels.get(0).sig=signature(ui);return;
     }
@@ -276,10 +290,18 @@ async function act(a,id){
     }
     case 'close':return modal.close();
     case 'quick':return sheet('Добавить',row('client','people','Клиент')+row('deal','deal','Сделка')+row('task','calendar','Задача'));
-    case 'peopleTab':ui[1]=freshFilter();return go(1);
-    case 'stage':case 'openTab':ui[2]={...freshFilter(),mode:id||'active'};return go(2);
+    case 'peopleTab':ui[1]=freshFilter();return go(1,true);
+    case 'stage':case 'openTab':ui[2]={...freshFilter(),mode:id||'active'};return go(2,true);
     case 'agenda':return sheet('Все задачи',agenda(db)+db.tasks.filter(t=>t.archived).map(t=>row('task','archive',t.title,'Архив',t.id)).join(''));
-    case 'expand':ui.expanded=!ui.expanded;return render();
+    case 'expand':case 'moreHistory':{
+      if(a==='expand'){ui.expanded=!ui.expanded;ui.historyLimit=30}
+      else ui.historyLimit+=30
+      const panel=panels.get(0)
+      panel.node.querySelector('.history').innerHTML=historyRows(db,ui)
+      panel.node.querySelector('[data-act=expand]').textContent=ui.expanded?'Свернуть':'Показать ещё'
+      panel.sig=signature(ui)
+      return
+    }
     case 'board':case 'list':{
       if(ui.board===(a==='board'))return;
       ui.board=a==='board';localStorage.setItem('atlant-crm-board',String(ui.board));

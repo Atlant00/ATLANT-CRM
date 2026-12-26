@@ -109,7 +109,11 @@ export function updateChart(el,db,ui){
   main.replaceWith(template.content.cloneNode(true));
 }
 export function chartInteraction(root,source){
-  let tracking;
+  let tracking,frame
+  function flush(){
+    frame=0
+    if(tracking?.el.isConnected)show(tracking.el,tracking.index)
+  }
   function show(el,idx){
     if(!root.contains(el))return;
     const {db,metric,period}=source(),{points,totals}=series(db,period);
@@ -130,7 +134,8 @@ export function chartInteraction(root,source){
   function move(e){
     if(e.pointerId!==tracking?.id||!tracking.el.isConnected)return;
     const {el,box}=tracking;
-    show(el,Math.round(((e.clientX-box.left)*300/box.width-8)/284*(source().period-1)));
+    tracking.index=Math.round(((e.clientX-box.left)*300/box.width-8)/284*(source().period-1))
+    if(!frame)frame=requestAnimationFrame(flush)
   }
   root.addEventListener('pointerdown',e=>{
     const el=e.target.closest('.plot');if(!el||!e.isPrimary||e.button!==0)return;
@@ -141,6 +146,8 @@ export function chartInteraction(root,source){
   for(const name of ['pointerup','pointercancel','lostpointercapture']){
     root.addEventListener(name,e=>{
       if(e.pointerId!==tracking?.id)return;
+      if(frame)cancelAnimationFrame(frame)
+      frame=0
       const {el}=tracking;tracking=null;
       if(el.isConnected)show(el,-1);
     });
