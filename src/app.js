@@ -1,0 +1,203 @@
+import {day,blank,csv,legacy,merge,money,note,unpack,validate} from './model.js';
+import {btn,esc,icon,row,small,field,area,fileData,avatar,download,tabs} from './ui.js';
+import {page,results,activity,agenda,taskItem} from './views.js';
+import {detail,editor,archive,filters,settings} from './forms.js';
+import {read,start,write} from './store.js';
+import * as cloud from './cloud.js';
+const $=s=>document.querySelector(s), modal=$('dialog'), form=$('form');
+const freshFilter=()=>({q:'',sort:'newest',mode:'all',owner:''});
+const ui={tab:0,board:true,1:freshFilter(),2:freshFilter(),status:'На устройстве'};
+let state,key,account={},timer,handler,saving=false,conflict=null,editing=false,queue=Promise.resolve();
+const serial=fn=>{const p=queue.then(fn);queue=p.catch(()=>{});return p};
+function toast(message){
+  const el=modal.open?$('#error'):$('#toast');
+  el.textContent=message;
+  if(!modal.open){clearTimeout(timer);timer=setTimeout(()=>el.textContent='',4200)}
+}
+function fail(err){toast(err.message||'Не удалось выполнить действие')}
+function render(){
+  const p=state.data.prefs;
+  ui.name=p.name||account.display_name||ui.session?.user.email?.split('@')[0]||'Пользователь';
+  ui.avatar=p.avatar||account.avatar;
+  document.documentElement.classList.toggle('lite',p.lite);
+  $('#account').innerHTML=avatar(ui.name,ui.avatar);
+  $('#date').textContent=new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+  $('#heading').textContent=tabs[ui.tab][1];
+  $('#action').innerHTML=ui.tab===3?small('prefs','edit','Настроить профиль'):small(['quick','client','deal'][ui.tab],'plus',['Добавить','Добавить клиента','Создать сделку'][ui.tab]);
+  $('#view').innerHTML=page(state.data,ui);
+  $('nav').style.setProperty('--pos',ui.tab);
+  document.querySelectorAll('nav button').forEach((el,i)=>el.setAttribute('aria-current',i===ui.tab?'page':'false'));
+}
+function go(tab){
+  modal.close();ui.tab=tab;render();window.scrollTo(0,0);
+  if(!state.data.prefs.lite&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#view').animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'});
+}
+function sheet(name,body,cb,ok='Сохранить'){
+  handler=cb;
+  form.innerHTML=`<header><h2 id="modalTitle">${esc(name)}</h2>${small('close','close','Закрыть')}</header><div class="body">${body}</div><div id="error" role="alert"></div>${cb?'<button class="primary save" type="submit">'+esc(ok)+'</button>':''}`;
+  if(!modal.open)modal.showModal();
+  modal.scrollTop=0;form.querySelector('header button').focus({preventScroll:true});
+}
+modal.addEventListener('cancel',e=>{if(saving)e.preventDefault()});
+modal.addEventListener('close',()=>{if(!modal.open){handler=null;form.replaceChildren();schedule(500)}});
+form.addEventListener('submit',async e=>{
+  e.preventDefault();if(!handler||saving)return;
+  const cb=handler,values=Object.fromEntries(new FormData(form));
+  for(const k of Object.keys(values))if(typeof values[k]==='string'&&k!=='password')values[k]=values[k].trim();
+  saving=true;const save=form.querySelector('.save');save.disabled=true;
+  try{await cb(values);if(cb===handler)modal.close()}catch(err){fail(err)}
+  finally{save.disabled=false;saving=false}
+});
+function schedule(delay=1500){
+  clearTimeout(ui.timer);
+  if(ui.session&&!conflict)ui.timer=setTimeout(()=>sync(),delay);
+}
+function change(edit){
+  if(editing)return Promise.reject(Error('Дождитесь сохранения'));
+  editing=true;
+  return serial(async()=>{
+    const draft=structuredClone(state.data);
+    edit(draft);
+    state=await write(key,{...state,data:draft,dirty:!!ui.session});
+    if(ui.session)ui.status=conflict?'Конфликт':'В очереди';
+    modal.close();render();toast('Сохранено');schedule();
+  }).finally(()=>editing=false);
+}
+function sync(manual=false){
+  if(!ui.session||modal.open)return;
+  return serial(async()=>{
+    if(modal.open)return;
+    try{
+      if(!navigator.onLine)throw Error('Нет сети');
+      ui.status='Обмен…';
+      const token=await cloud.tokenFor(key);
+      if(!account.loaded)account={...await cloud.profile(key,token).catch(()=>({})),loaded:true};
+      if(modal.open)return;
+      const result=await cloud.exchange(state,key,token);
+      if(result.conflict){
+        conflict=result;ui.status='Конфликт';
+        if(manual&&!modal.open)resolveConflict();
+      }else{
+        if(result.next){
+          if(!state.dirty&&(modal.open||editing)){schedule();return}
+          state=await write(key,result.next);
+        }
+        conflict=null;ui.status='Синхронизировано';
+        if(manual)toast('Синхронизация завершена');
+      }
+    }catch(err){
+      ui.status=navigator.onLine?'Ошибка':'Нет сети';
+      if(manual)fail(err);
+    }finally{
+      if(ui.tab===3||(!modal.open&&!$('#search')?.matches(':focus')))render();
+      schedule(60000);
+    }
+  });
+}
+function resolveConflict(){
+  const remote=conflict?.remote;
+  sheet('Данные изменились','<p>На другом устройстве есть изменения. Автозапись приостановлена. Скачайте обе версии перед выбором.</p>'+row('export','download','Копия устройства')+(remote?row('remote','download','Копия облака')+row('useRemote','cloud','Принять облачную версию'):'')+row('useLocal','upload','Оставить версию устройства'));
+}
+function preview(incoming){
+  const db=state.data;
+  const added=['clients','deals','tasks'].map(k=>incoming[k].filter(o=>!db[k].some(x=>x.id===o.id)).length);
+  merge(structuredClone(db),incoming);
+  sheet('Проверка импорта',`<p>Новых клиентов — ${added[0]}<br>Сделок — ${added[1]}<br>Задач — ${added[2]}</p><small>Записи с новыми идентификаторами добавятся в ${ui.session?'аккаунт ATLANT ID':'локальную базу'}. Повторная загрузка старого формата может создать дубликаты.</small>`,()=>change(d=>{merge(d,incoming);note(d,'Импорт данных')}),'Добавить');
+}
+function auth(signup){
+  sheet(signup?'Создать ATLANT ID':'Войти в ATLANT ID',field('Почта','email','','email','required autocomplete="email"')+field('Пароль','password','','password','required minlength="6" autocomplete="'+(signup?'new-password':'current-password')+'"')+btn(signup?'login':'signup',signup?'Уже есть аккаунт':'Создать аккаунт','link'),async f=>{
+    if(await cloud.login(f.email,f.password,signup))location.reload();
+    else sheet('Подтвердите почту','<p>Откройте ссылку из письма и вернитесь для входа.</p>'+btn('login','Войти','primary'));
+  },signup?'Создать':'Войти');
+}
+async function act(a,id){
+  const db=state.data,ctx={db,ui,sheet,change,render,fresh:()=>state.data};
+  switch(a){
+    case 'tab':return go(+id);
+    case 'close':return modal.close();
+    case 'quick':return sheet('Добавить',row('client','people','Клиент')+row('deal','deal','Сделка')+row('task','calendar','Задача'));
+    case 'peopleTab':ui[1]=freshFilter();return go(1);
+    case 'stage':case 'openTab':ui[2]={...freshFilter(),mode:id||'active'};return go(2);
+    case 'agenda':return sheet('Все задачи',agenda(db)+db.tasks.filter(t=>t.archived).map(t=>row('task','archive',t.title,'Архив',t.id)).join(''));
+    case 'events':return sheet('История',db.events.map(activity).join(''));
+    case 'board':case 'list':ui.board=a==='board';localStorage.setItem('atlant-crm-board',String(ui.board));return render();
+    case 'filter':return filters(ctx);
+    case 'reset':ui[ui.tab]=freshFilter();modal.close();return render();
+    case 'detail':{const c=db.clients.find(c=>c.id===id);return sheet(c.name,detail(db,c))}
+    case 'client':case 'task':case 'deal':return editor(ctx,a,id);
+    case 'firstClient':return editor(ctx,'client','','first');
+    case 'newDeal':case 'newTask':return editor(ctx,a==='newDeal'?'deal':'task','',id);
+    case 'archive':return archive(ctx,id);
+    case 'toggle':return change(d=>{const t=d.tasks.find(t=>t.id===id);t.done=!t.done;note(d,(t.done?'Выполнено · ':'Открыто · ')+t.title,t.client)});
+    case 'contact':return sheet('История общения',area('Что обсудили','text')+field('Следующий контакт','date','','date'),f=>{
+      if(!f.text)throw Error('Введите заметку');
+      return change(d=>{note(d,f.text,id,'contact');if(f.date)d.tasks.unshift({id:crypto.randomUUID(),client:id,created:Date.now(),archived:false,done:false,title:'Связаться · '+d.clients.find(c=>c.id===id).name,due:f.date})});
+    });
+    case 'attachment':{
+      const file=db.clients.find(c=>c.id===id).file;
+      return download(Uint8Array.from(atob(file.dataUrl.split(',')[1]),c=>c.charCodeAt(0)),file.name.replace(/[\\/]/g,'_'),'application/octet-stream');
+    }
+    case 'goal':return sheet('Цель на месяц',field('Выручка, ₽','target',db.prefs.target?db.prefs.target/100:'','text','inputmode="decimal"')+'<small>Только оплаченные сделки текущего месяца. Одинаковая цель повторяется ежемесячно. Ноль отключает цель.</small>',f=>change(d=>d.prefs.target=money(f.target)));
+    case 'prefs':return settings(ctx);
+    case 'motion':return change(d=>d.prefs.lite=!d.prefs.lite);
+    case 'login':case 'signup':return auth(a==='signup');
+    case 'connect':await cloud.connectId();return location.reload();
+    case 'logout':return sheet('Выход','<p>Локальная копия аккаунта останется на устройстве до повторного входа. Несинхронизированные изменения будут ожидать входа.</p>',async()=>{await cloud.logout();location.reload()},'Выйти');
+    case 'sync':return conflict?resolveConflict():sync(true);
+    case 'remote':return download(JSON.stringify(conflict.remote.payload),'crm-cloud.json');
+    case 'useLocal':case 'useRemote':{
+      const remote=conflict.remote,local=a==='useLocal';
+      return sheet('Подтвердите выбор','<p>Вторая версия будет заменена. Убедитесь, что сохранили копии.</p>',()=>serial(async()=>{
+        state=await write(key,{...state,rev:remote?.revision||0,data:local?state.data:validate(remote.payload),dirty:local});
+        conflict=null;ui.status='Ожидание';render();schedule(500);
+      }),local?'Отправить с устройства':'Принять из облака');
+    }
+    case 'localImport':{
+      const local=await start('guest');if(local.warning)throw Error(local.warning);return preview(local.data);
+    }
+    case 'old':return download(localStorage.getItem('atlant_crm_v3_leads'),'atlant-v3.json');
+    case 'export':return download(JSON.stringify(db,null,2),'atlant-crm-'+day()+'.json');
+    case 'csv':return download(csv(db),'atlant-crm-'+day()+'.csv','text/csv;charset=utf-8');
+    case 'import':return sheet('Импорт JSON',field('Резервная копия CRM или v3','json','','file','accept=".json,application/json" required'),async f=>{
+      if(f.json.size>50000000)throw Error('Размер файла превышает 50 МБ');
+      let data;try{data=JSON.parse(await f.json.text())}catch{throw Error('Не удалось прочитать JSON')}
+      preview(unpack(data));
+    },'Проверить');
+    case 'bulk':return sheet('Добавить из списка','<small>Одна строка на клиента. Порядок полей — имя | телефон | адрес | ссылки | сумма.</small>'+area('Список','lines'),f=>{
+      if(!f.lines)throw Error('Вставьте список');
+      preview(legacy(f.lines.split(/\r?\n/).filter(s=>s.trim()).map(line=>{
+        const [name,phone,address,links,price,...other]=line.split('|').map(v=>v.trim());
+        if(other.length)throw Error('В строке больше пяти полей');
+        return {name,phone,address,links,price};
+      })));
+    },'Проверить');
+  }
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||saving)return;
+  act(b.dataset.act,b.dataset.id||'').catch(fail);
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='search'){ui[ui.tab].q=e.target.value;$('#results').innerHTML=results(state.data,ui)}
+});
+form.addEventListener('change',e=>{
+  if(e.target.name==='stage')$('#paid').hidden=e.target.value!=='won';
+});
+window.addEventListener('storage',e=>{
+  if(e.key==='atlant-crm:session-v1'&&cloud.current()?.user.id!==ui.session?.user.id)location.reload();
+});
+window.addEventListener('online',()=>schedule(200));
+window.addEventListener('offline',()=>{if(ui.session){ui.status='Нет сети';if(ui.tab===3)render()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state&&!modal.open){render();schedule()}});
+async function boot(){
+  ui.session=cloud.current();key=ui.session?.user.id||'guest';
+  ui.board=localStorage.getItem('atlant-crm-board')!=='false';
+  ui.old=!!localStorage.getItem('atlant_crm_v3_leads');
+  state=await start(key);
+  if(ui.session){ui.handle=cloud.idLabel(ui.session.user);ui.status='Ожидание'}
+  $('nav').innerHTML=tabs.map(([i,t],idx)=>btn('tab',icon(i)+t,'',idx)).join('');
+  render();if(state.warning)toast(state.warning);
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>toast('Офлайн-запуск недоступен'));
+  schedule(100);
+}
+boot().catch(err=>{$('#view').textContent='Не удалось открыть хранилище. Данные не удалены. '+err.message;$('#retry').hidden=false});
