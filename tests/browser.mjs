@@ -1,8 +1,25 @@
 import {chromium,webkit} from 'playwright';
 import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {setTimeout as wait} from 'node:timers/promises';
+const root='http://127.0.0.1:8765/ATLANT-CRM/';
+async function serve(){
+  const proc=spawn('python3',['-m','http.server','8765','--bind','127.0.0.1','-d',process.env.RUNNER_TEMP+'/public'],{stdio:'ignore'});
+  for(let i=0;i<60;i++){
+    try{if((await fetch(root)).ok)return proc}catch{}
+    await wait(100);
+  }
+  proc.kill();throw Error('Local test server did not start');
+}
+async function stop(proc){
+  const done=once(proc,'exit');proc.kill();await done;
+  await assert.rejects(fetch(root));
+}
 for(const engine of [chromium,webkit]){
  const browser=await engine.launch({headless:true});
  const mobile=engine===webkit;
+ let server=await serve();
  const ctx=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1366,height:850},isMobile:mobile,hasTouch:mobile,locale:'ru-RU',timezoneId:'Europe/Moscow'});
  const p=await ctx.newPage(),errors=[];
  p.setDefaultTimeout(7500);
@@ -19,8 +36,6 @@ for(const engine of [chromium,webkit]){
 
   await has('Здесь будет история');await fits();
   console.log(engine.name(),'boot');
-  const screenshot=await p.screenshot({type:'jpeg',quality:65});
-  for(const s of screenshot.toString('base64').match(/.{1,3000}/g))console.log('CRM_PREVIEW_'+engine.name()+' '+s);
   await p.evaluate(()=>localStorage.setItem('atlant_crm_v3_leads',JSON.stringify([{name:'Перенос',price:100,status:'process',nextContact:'2026-12-12'}])));
   await p.reload();await has('Связаться');await click('toggle');await has('План свободен');
   await tab(1);await has('Перенос');await click('client','#action');await fill('name','Студия <North>');await fill('phone','12345');await save();
@@ -36,9 +51,11 @@ for(const engine of [chromium,webkit]){
   await click('motion');await has('Вкл');
   console.log(engine.name(),'CRUD and bad import OK');
   await p.waitForFunction(()=>navigator.serviceWorker.controller!==null);
-  await ctx.setOffline(true);await p.reload();await has('Последние действия');await tab(1);await has('Студия <North>');await fits();
+  await stop(server);server=null;
+  if(!mobile)await ctx.setOffline(true);
+  await p.goto(root+'index.html?restart=1');await has('Последние действия');await tab(1);await has('Студия <North>');await fits();
   assert.ok(await p.evaluate(()=>localStorage.getItem('atlant_crm_v3_leads').includes('Перенос')));
-  await ctx.setOffline(false);
+  server=await serve();if(!mobile)await ctx.setOffline(false);
   await tab(3);await click('bulk');await fill('lines','Другой | 321 | Город | | 130,15');await p.locator('.save').click();await has('Проверка импорта');await save();
   await tab(1);await has('Другой');
   await ctx.route('https://*.supabase.co/**',route=>{
@@ -51,5 +68,5 @@ for(const engine of [chromium,webkit]){
   await has('Последние действия');await tab(1);await has('Другой');
   assert.deepEqual(errors,[]);console.log(engine.name(),'offline and persistence OK');
  }catch(e){console.log((await p.locator('body').innerText()).slice(0,1200));throw e}
- finally{await browser.close()}
+ finally{if(server)await stop(server);await browser.close()}
 }

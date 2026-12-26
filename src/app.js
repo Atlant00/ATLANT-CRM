@@ -69,7 +69,7 @@ function sync(manual=false){
     if(modal.open)return;
     try{
       if(!navigator.onLine)throw Error('Нет сети');
-      ui.status='Обмен…';
+      ui.status='Обмен…';if(ui.tab===3)render();
       const token=await cloud.tokenFor(key);
       if(!account.loaded)account={...await cloud.profile(key,token).catch(()=>({})),loaded:true};
       if(modal.open)return;
@@ -81,6 +81,7 @@ function sync(manual=false){
         if(result.next){
           if(!state.dirty&&(modal.open||editing)){schedule();return}
           state=await write(key,result.next);
+          if(ui.tab===1||ui.tab===2)render();
         }
         conflict=null;ui.status='Синхронизировано';
         if(manual)toast('Синхронизация завершена');
@@ -89,7 +90,7 @@ function sync(manual=false){
       ui.status=navigator.onLine?'Ошибка':'Нет сети';
       if(manual)fail(err);
     }finally{
-      if(ui.tab===3||(!modal.open&&!$('#search')?.matches(':focus')))render();
+      if(ui.tab===3||(!modal.open&&!$('#search')?.matches(':focus')&&ui.tab===0))render();
       schedule(60000);
     }
   });
@@ -184,13 +185,16 @@ form.addEventListener('change',e=>{
   if(e.target.name==='stage')$('#paid').hidden=e.target.value!=='won';
 });
 window.addEventListener('storage',e=>{
+  if(ui.session?.linked&&e.key==='atlant-id-auth-v2'&&JSON.parse(e.newValue||'null')?.user?.id!==key){cloud.logout().finally(()=>location.reload());return}
   if(e.key==='atlant-crm:session-v1'&&cloud.current()?.user.id!==ui.session?.user.id)location.reload();
 });
 window.addEventListener('online',()=>schedule(200));
 window.addEventListener('offline',()=>{if(ui.session){ui.status='Нет сети';if(ui.tab===3)render()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state&&!modal.open){render();schedule()}});
 async function boot(){
-  ui.session=cloud.current();key=ui.session?.user.id||'guest';
+  ui.session=cloud.current();
+  if(ui.session?.linked&&JSON.parse(localStorage.getItem('atlant-id-auth-v2')||'null')?.user?.id!==ui.session.user.id){await cloud.logout();ui.session=null}
+  key=ui.session?.user.id||'guest';
   ui.board=localStorage.getItem('atlant-crm-board')!=='false';
   ui.old=!!localStorage.getItem('atlant_crm_v3_leads');
   state=await start(key);

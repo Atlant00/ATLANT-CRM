@@ -62,7 +62,7 @@ export function legacy(rows,profile={},goals={}){
     const c={...base,id:client,name:r.name,phone:r.phone??'',email:r.email??'',address:r.address??'',links:r.links??'',notes:r.notes??'',fileUrl:r.fileUrl??'',file:r.fileData||null};
     db.clients.push(c);
     if(r.project||r.price||r.status&&r.status!=='cold'){
-      const stage=({cold:'new',warm:'talk',process:'work',frozen:'hold'})[r.status]||'new';
+      const stage=new Map([['warm','talk'],['process','work'],['frozen','hold']]).get(r.status)||'new';
       db.deals.push({...base,id:uid(),client,title:r.project||r.name,stage,amount:money(r.price),due:'',paid:'',owner:'',notes:''});
     }
     if(r.nextContact)db.tasks.push({...base,id:uid(),client,title:'Связаться · '+r.name,due:r.nextContact.slice(0,10),done:false});
