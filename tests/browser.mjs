@@ -64,8 +64,16 @@ for(const engine of [chromium,webkit]){
   assert.equal(await p.locator('#view>.screen[inert]').count(),1);
   assert.ok(await p.evaluate(()=>document.querySelector('.screen[inert]').getBoundingClientRect().height===0));
   assert.equal(await p.locator('nav [aria-current=page]').getAttribute('data-id'),'0');
+  await p.evaluate(()=>window.scrollTo(0,document.body.scrollHeight))
   await click('task');assert.equal(await p.locator('form [name=title]').isVisible(),false);
   await p.locator('[name=due]').waitFor();await shot('task');
+  const taskVisible=await p.evaluate(()=>{
+    const dialog=document.querySelector('dialog'),r=dialog.getBoundingClientRect()
+    const hit=document.elementFromPoint(innerWidth/2,innerHeight/2)
+    return {visible:dialog.contains(hit)&&Number(getComputedStyle(dialog).opacity)===1,top:r.top,height:r.height,scroll:scrollY}
+  })
+  console.log('Task hit test',JSON.stringify(taskVisible));assert.ok(taskVisible.visible)
+  assert.ok(taskVisible.top>=0&&taskVisible.top+taskVisible.height<=p.viewportSize().height+1);
   await fill('due','2027-02-01');
   assert.match(await p.locator('.picker-face').first().textContent(),/2027/);
   assert.ok(await p.evaluate(()=>[...document.querySelectorAll('dialog .control')].filter(el=>el.offsetWidth).every(el=>el.offsetHeight===43 && el.clientWidth===document.querySelector('dialog .body').clientWidth)));
