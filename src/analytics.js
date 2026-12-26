@@ -3,7 +3,7 @@ import {btn,icon,esc} from './ui.js';
 
 const metrics={income:'Выручка',customers:'Клиенты',orders:'Сделки'};
 const periods={7:'7 дней',30:'30 дней',12:'12 месяцев'};
-const months=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+const months=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'].map(s=>s[0].toUpperCase()+s.slice(1));
 const number=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:1});
 const format=(metric,n)=>metric==='income'?rub(n):String(n);
 function scaleLabel(value,money){

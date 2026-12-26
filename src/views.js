@@ -12,7 +12,7 @@ export function agenda(db){
 export const dealItem=(d,c)=>btn('deal',`<div class="grow"><b>${esc(d.title)}</b><small>${esc(c?.name)}${d.owner?' · '+esc(d.owner):''}</small>${d.due?'<small>'+(!d.archived&&active(d)&&d.due<day()?'Просрочено · ':'Срок · ')+when(d.due)+'</small>':''}</div><div class="end"><b>${rub(d.amount)}</b>${tag(d)}</div>`,'line item',d.id);
 function hero(m,target){
   const pct=target?Math.min(100,100*m.revenue/target):0;
-  return btn('goal',`<div class="heroInfo"><div class="eyebrow">Выручка · ${new Date().toLocaleString('ru',{month:'long'})}</div><strong>${rub(m.revenue)}</strong><span>${target?'Цель '+rub(target):'Задать цель '+icon('arrow',15)}</span></div>
+  return btn('goal',`<div class="heroInfo"><div class="eyebrow">Выручка · ${new Date().toLocaleString('ru',{month:'long'}).replace(/[а-яё]+/giu,w=>w[0].toUpperCase()+w.slice(1))}</div><strong>${rub(m.revenue)}</strong><span>${target?'Цель '+rub(target):'Задать цель '+icon('arrow',15)}</span></div>
   ${target?`<div class="meter"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${pct} 100"/></svg><b>${Math.floor(pct)+'%'}</b></div>`:''}`,'glass hero');
 }
 function home(db,ui){
@@ -103,7 +103,7 @@ export function profile(db,ui){
   </div>${title('Управление данными')}<div class="glass panel">
   ${row('export','download','Экспорт','JSON')}${row('import','upload','Импорт','JSON')}</div>
   <p class="hint">Архив доступен в фильтрах клиентов и сделок. Восстановление из JSON добавляет записи без замены базы.</p>
-  <div class="version">ATLANT CRM &nbsp; / &nbsp; 1.0.3</div></section></div>`;
+  <div class="version">ATLANT CRM &nbsp; / &nbsp; 1.0.4</div></section></div>`;
 }
 export function page(db,ui){
   if(!ui.tab)return home(db,ui);

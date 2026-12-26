@@ -79,7 +79,7 @@ function render(){
     previousAvatar=ui.avatar;previousName=ui.name;
     if(panels.has(3))panels.get(3).sig=null;
   }
-  if(previousDay!==today){$('#date').textContent=calendar.format(new Date());previousDay=today}
+  if(previousDay!==today){$('#date').textContent=calendar.format(new Date()).replace(/[а-яё]+/giu,w=>w[0].toUpperCase()+w.slice(1));previousDay=today}
   if(selected!==ui.tab){
     selected=ui.tab;
     $('#heading').textContent=tabs[ui.tab][1];
@@ -121,7 +121,7 @@ function refreshResults(){
 chartInteraction(root,()=>({db:state.data,metric:ui.metric,period:ui.period}));
 function sheet(name,body,cb,ok='Сохранить'){
   handler=cb;
-  modal.classList.remove('auth');
+  modal.classList.remove('auth','editor');
   form.innerHTML=`<header><h2 id="modalTitle">${esc(name)}</h2>${small('close','close','Закрыть')}</header><div class="body">${body}</div><div id="error" role="alert"></div>${cb?'<button class="primary save" type="submit">'+esc(ok)+'</button>':''}`;
   if(form.querySelector('.auth-card')){
     modal.classList.add('auth');
@@ -130,7 +130,7 @@ function sheet(name,body,cb,ok='Сохранить'){
     form.querySelector('.password').append(submit);
     form.querySelector('.auth-card').append(form.querySelector('#error'));
   }
-  if(form.querySelector('[name=phone], [name=title]'))stepFields(form);
+  if(cb&&!modal.classList.contains('auth')&&form.querySelector('.body > label.field'))stepFields(form);
   if(!modal.open)modal.showModal();
   resizeSheet();
   modal.scrollTop=0;form.querySelector('header button').focus({preventScroll:true});
@@ -138,7 +138,7 @@ function sheet(name,body,cb,ok='Сохранить'){
 modal.addEventListener('cancel',e=>{if(saving)e.preventDefault()});
 modal.addEventListener('close',()=>{if(!modal.open){handler=null;form.replaceChildren();schedule(500)}});
 form.addEventListener('submit',async e=>{
-  e.preventDefault();if(!handler||saving)return;
+  e.preventDefault();if(!handler||saving||form.querySelector('.save')?.hidden)return;
   const cb=handler,values=Object.fromEntries(new FormData(form));
   for(const k of Object.keys(values))if(typeof values[k]==='string'&&k!=='password')values[k]=values[k].trim();
   saving=true;const save=form.querySelector('.save');save.disabled=true;

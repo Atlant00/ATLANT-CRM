@@ -1,7 +1,7 @@
 name: CRM verification
 on:
   push:
-    branches: [crm-1.0, glass-streak-1-0-1, iphone-insights-1-0-2, main]
+    branches: [atlant-centered-editor-v1, crm-1.0, glass-streak-1-0-1, iphone-insights-1-0-2, main]
 permissions:
   contents: read
 jobs:
