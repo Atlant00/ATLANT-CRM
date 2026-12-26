@@ -51,7 +51,7 @@ for(const engine of [chromium,webkit]){
   if(mobile){
     for(const width of [320,360,375,390,430]){
       await p.setViewportSize({width,height:844});await fits();
-      assert.ok(await p.evaluate(()=>document.querySelector('.brand').getBoundingClientRect().right<=document.querySelector('.quick-profile').getBoundingClientRect().left));
+      assert.ok(await p.evaluate(()=>document.querySelector('.brand').getBoundingClientRect().right<=document.querySelector('.quick-profile').getBoundingClientRect().left && document.querySelector('.streak-pill atlant-streak').getBoundingClientRect().right+6<=document.querySelector('#account').getBoundingClientRect().left));
     }
     await p.setViewportSize({width:390,height:844});
   }
