@@ -147,6 +147,11 @@ for(const engine of [chromium,webkit]){
   await p.addInitScript(mockIdentity);await p.evaluate(mockIdentity);
   await tab(3);await click('login');await shot('login');await fill('email','demo@example.org');await fill('password','test-session');
   await p.locator('.save').click();await has('Здесь будет история');await tab(3);await has('ID:000042 · demo@example.org');await has('Синхронизировано');
+  await shot('profile');
+  assert.equal(await p.evaluate(async()=>{
+    const cloud=await import('./src/cloud.js');
+    return [cloud.cachedNumber('aaaaaaaa-0000-0000-0000-000000000001'),cloud.cachedNumber('another-user')].join('|');
+  }),'ID:000042|');
   await click('localImport');await has('Проверка импорта');await save();
   await p.waitForFunction(()=>JSON.parse(sessionStorage.getItem('test-cloud')||'null')?.payload.clients.length===3);
   // A slow upload cannot block local editing or mark a concurrent edit as sent.

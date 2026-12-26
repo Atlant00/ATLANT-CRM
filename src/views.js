@@ -99,7 +99,7 @@ export function profile(db,ui){
   ${s?row('sync','cloud','Синхронизация',ui.status)+row('localImport','download','Добавить записи с устройства')+row('logout','exit','Выйти из CRM'):row('login','cloud','Войти в ATLANT ID')+row('connect','user','Использовать открытый ATLANT ID')}
   </div><p class="hint">${s?'Локальная база хранится отдельно от аккаунта.':'Данные остаются в этом браузере. Для синхронизации войдите и выберите перенос.'}</p></section>
   <section>${title('Настройки')}<div class="glass panel">
-  ${row('goal','target','Цель месяца',p.target?rub(p.target):'Задать')}${row('motion','pulse','Меньше движения',p.lite?'Вкл':'Выкл')}
+  ${row('goal','edit','Цель месяца',p.target?rub(p.target):'Задать')}${row('motion','pulse','Меньше движения',p.lite?'Вкл':'Выкл')}
   </div>${title('Управление данными')}<div class="glass panel">
   ${row('export','download','Экспорт','JSON')}${row('import','upload','Импорт','JSON')}</div>
   <p class="hint">Архив доступен в фильтрах клиентов и сделок. Восстановление из JSON добавляет записи без замены базы.</p>

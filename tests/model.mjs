@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {blank,legacy,unpack,merge,money,stats,csv,validate} from '../src/model.js';
-import {exchange} from '../src/cloud.js';
+import {exchange,accountNumber} from '../src/cloud.js';
 import {inflateSync} from 'node:zlib';
 import {readFileSync} from 'node:fs';
 for(const size of [180,192,512]){
@@ -25,6 +25,10 @@ assert.match(csv(db),/'\+70000000000/);
 const copy=merge(blank(),JSON.parse(JSON.stringify(db)));
 merge(copy,db);assert.equal(copy.clients.length,2);
 assert.throws(()=>merge(copy,{...db,clients:db.clients.map(c=>({...c,name:'Изменено'}))}));
+for(const [number,label] of [[1,'ID:000001'],[12,'ID:000012'],[1000000,'ID:1000000'],[0,''],[null,'']]){
+  global.fetch=async()=>new Response(JSON.stringify([{number}]));
+  assert.equal(await accountNumber('00000000-0000-0000-0000-000000000001','test'),label);
+}
 const state={data:db,v:1,rev:0,dirty:true};
 let rows=[],writes=0;
 global.fetch=async(url,o)=>{

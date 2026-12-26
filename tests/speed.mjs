@@ -49,7 +49,7 @@ try{
         samples.push(mid-t);layouts.push(end-t);
       }
       function summary(values){
-        values.sort((a,b)=>a-b);
+        values=values.slice().sort((a,b)=>a-b);
         return [0.5,0.95,1].map(q=>Number(values[Math.ceil(q*values.length)-1].toFixed(2)));
       }
       metrics[name]={js:summary(samples),throughLayout:summary(layouts)};

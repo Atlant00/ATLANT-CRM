@@ -79,7 +79,7 @@ function go(tab){
   if(scrolled)window.scrollTo(0,0);
   if(switching&&!state.data.prefs.lite&&!reduce.matches){
     transition?.cancel();
-    transition=root.animate([{opacity:.81,transform:'translate3d(0,3px,0)'},{opacity:1,transform:'none'}],{duration:138,easing:'ease-out'});
+    transition=visiblePanel.node.animate([{opacity:.81,transform:'translate3d(0,3px,0)'},{opacity:1,transform:'none'}],{duration:138,easing:'ease-out'});
   }
 }
 function refreshResults(){
