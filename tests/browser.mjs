@@ -147,6 +147,12 @@ for(const engine of [chromium,webkit]){
   await p.addInitScript(mockIdentity);await p.evaluate(mockIdentity);
   await tab(3);await click('login');await shot('login');await fill('email','demo@example.org');await fill('password','test-session');
   await p.locator('.save').click();await has('Здесь будет история');await tab(3);await has('ID:000042 · demo@example.org');await has('Синхронизировано');
+  if(mobile){
+    for(const width of [320,375,390]){
+      await p.setViewportSize({width,height:844});await fits();
+      assert.ok(await p.evaluate(()=>Array.from(document.querySelectorAll('[data-act=sync] :is(span,small)')).every(el=>el.offsetHeight<=Math.ceil(parseFloat(getComputedStyle(el).lineHeight))+1)));
+    }
+  }
   await shot('profile');
   assert.equal(await p.evaluate(async()=>{
     const cloud=await import('./src/cloud.js');

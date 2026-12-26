@@ -23,10 +23,48 @@ const root=$('#view'),dock=$('nav'),panels=new Map();
 const calendar=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long'});
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let visiblePanel,previousData,previousDay,previousAvatar,previousName,selected=-1;
-function signature(){
-  if(!ui.tab)return [ui.metric,ui.period,!!ui.expanded].join(':');
-  if(ui.tab===3)return [ui.status,ui.name,ui.handle].join(':');
-  return JSON.stringify([ui.tab===2&&ui.board,ui[ui.tab]]);
+function signature(view){
+  if(!view.tab)return [view.metric,view.period,!!view.expanded].join(':');
+  if(view.tab===3)return [view.status,view.name,view.handle].join(':');
+  return JSON.stringify([view.tab===2&&view.board,view[view.tab]]);
+}
+function panelFor(view){
+  const sig=signature(view);
+  let panel=panels.get(view.tab);
+  if(!panel){
+    const node=document.createElement('div');
+    node.className='screen';
+    panel={node};
+    panels.set(view.tab,panel);
+  }
+  if(panel.sig!==sig){
+    panel.node.innerHTML=page(state.data,view);
+    panel.sig=sig;
+  }
+  return panel;
+}
+// Prepare one populated tab at a time after the first paint. Never interrupt a form or search.
+function prepareLists(){
+  const data=state.data;
+  const tabs=[1,2].filter(tab=>tab===1?data.clients.length:data.deals.length);
+  function next(){
+    if(!tabs.length)return;
+    const run=()=>{
+      if(data!==state.data||document.hidden||modal.open||ui.tab!==0)return;
+      const tab=tabs.shift();
+      if(!panels.has(tab)){
+        const {node}=panelFor({...ui,tab});
+        node.setAttribute('inert','');
+        root.append(node);
+      }
+      next();
+    };
+    requestAnimationFrame(()=>{
+      if(window.requestIdleCallback)window.requestIdleCallback(run);
+      else setTimeout(run,40);
+    });
+  }
+  next();
 }
 function render(){
   const p=state.data.prefs,today=day();
@@ -49,18 +87,7 @@ function render(){
     dock.style.setProperty('--pos',String(ui.tab));
     [...dock.children].forEach((el,i)=>el.setAttribute('aria-current',i===ui.tab?'page':'false'));
   }
-  const sig=signature();
-  let panel=panels.get(ui.tab);
-  if(!panel){
-    const node=document.createElement('div');
-    node.className='screen';
-    panel={node};
-    panels.set(ui.tab,panel);
-  }
-  if(panel.sig!==sig){
-    panel.node.innerHTML=page(state.data,ui);
-    panel.sig=sig;
-  }
+  const panel=panelFor(ui);
   // Keep the other tabs laid out, clipped and outside the focus order.
   if(visiblePanel!==panel){
     if(visiblePanel)visiblePanel.node.setAttribute('inert','');
@@ -89,7 +116,7 @@ function refreshResults(){
   box.innerHTML=results(state.data,ui);
   const board=box.querySelector('.board');
   if(board&&scroll)board.scrollLeft=scroll;
-  panels.get(ui.tab).sig=signature();
+  panels.get(ui.tab).sig=signature(ui);
 }
 chartInteraction(root,()=>({db:state.data,metric:ui.metric,period:ui.period}));
 function sheet(name,body,cb,ok='Сохранить'){
@@ -218,7 +245,7 @@ async function act(a,id){
     case 'period':case 'metric':{
       if(ui.tab!==0)return;
       ui[a]=a==='period'?Number(id):id;
-      updateChart($('#statistics'),db,ui);panels.get(0).sig=signature();return;
+      updateChart($('#statistics'),db,ui);panels.get(0).sig=signature(ui);return;
     }
     case 'moreRows':{
       const filter=ui[ui.tab];
@@ -316,7 +343,7 @@ async function boot(){
   if(ui.session){ui.handle=cloud.cachedNumber(key);ui.status='Ожидание'}
   $('nav').innerHTML=tabs.map(([i,t],idx)=>btn('tab',icon(i)+t,'',idx)).join('');
   liquidDock($('nav'),go);
-  render();if(state.warning)toast(state.warning);
+  render();prepareLists();if(state.warning)toast(state.warning);
   if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>toast('Офлайн-запуск недоступен'));
   schedule(100);
 }
