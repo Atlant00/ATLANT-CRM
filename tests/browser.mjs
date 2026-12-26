@@ -58,6 +58,9 @@ for(const engine of [chromium,webkit]){
   await p.mouse.move(box.x+box.width*.15,box.y+30);await p.mouse.down();
   await p.mouse.move(box.x+box.width*.68,box.y+30,{steps:10});await p.mouse.up();
   await p.locator('.seg').waitFor();await tab(0);
+  assert.equal(await p.locator('#view>.screen:not([inert])').count(),1);
+  assert.equal(await p.locator('#view>.screen[inert]').count(),1);
+  assert.ok(await p.evaluate(()=>document.querySelector('.screen[inert]').getBoundingClientRect().height===0));
   assert.equal(await p.locator('nav [aria-current=page]').getAttribute('data-id'),'0');
   await click('task');assert.equal(await p.locator('form [name=due]').isVisible(),false);
   await fill('title','Тест задачи');await p.locator('[name=due]').waitFor();await shot('task');
@@ -83,7 +86,7 @@ for(const engine of [chromium,webkit]){
   await tab(1);await has('Перенос');await click('client','#action');assert.equal(await p.locator('[name=phone]').isVisible(),false);await fill('name','Студия <North>');await fill('phone','12345');await shot('client');
   await p.locator('.step-controls button').first().click();
   assert.equal(await p.inputValue('input[name=name]'),'Студия <North>');await save();
-  await p.locator('#search').fill('12345');await click('detail');await click('contact');await fill('text','Встреча в среду');await save();
+  await p.locator('#search-1').fill('12345');await click('detail');await click('contact');await fill('text','Встреча в среду');await save();
   await click('detail');await has('Встреча в среду');await click('newDeal');await fill('title','Аудит');await p.locator('form [name=client]').waitFor();await p.locator('.step-controls button').last().click();await fill('amount','12500,50');
   await p.selectOption('form [name=stage]','won');await save();
   await tab(0);assert.equal(await p.locator('.history .line').count(),3);await click('expand');assert.ok(await p.locator('.history .line').count()>3);await click('expand');
@@ -100,9 +103,13 @@ for(const engine of [chromium,webkit]){
   await click('report');await has('Средний чек');assert.equal(await p.locator('dialog .breakdown').count(),6);
   await shot('report');await click('close');
   await click('goal');await fill('target','25000');await save();await has('50%');
-  await tab(2);await fits();await click('list');await has('Аудит');await click('filter');await p.selectOption('[name=mode]','won');await save();
-  assert.equal(await p.locator('#results .item').count(),1);
-  await click('deal','#results');await click('archive');await has('Ничего не найдено');
+  await tab(2);await fits();await click('list');await p.locator('#results-2').getByText('Аудит',{exact:true}).waitFor();await tab(1);
+  assert.equal(await p.inputValue('#search-1'),'12345');
+  await tab(2);
+  assert.equal(await p.inputValue('#search-2'),'');
+  await click('filter');await p.selectOption('[name=mode]','won');await save();
+  assert.equal(await p.locator('#results-2 .item').count(),1);
+  await click('deal','#results-2');await click('archive');await has('Ничего не найдено');
   await tab(3);await fits();await click('import');await p.setInputFiles('[name=json]',{name:'test.json',mimeType:'application/json',buffer:Buffer.from('[null]')});await p.locator('.save').click();await has('Проверьте формат');await click('close');
   await click('motion');await has('Вкл');
   console.log(engine.name(),'CRUD and bad import OK');

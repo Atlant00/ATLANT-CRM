@@ -22,23 +22,24 @@ function fail(err){toast(err.message||'Не удалось выполнить д
 const root=$('#view'),dock=$('nav'),panels=new Map();
 const calendar=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long'});
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-let previousData,previousDay,previousAvatar,previousName,selected=-1;
+let visiblePanel,previousData,previousDay,previousAvatar,previousName,selected=-1;
 function signature(){
   if(!ui.tab)return [ui.metric,ui.period,!!ui.expanded].join(':');
   if(ui.tab===3)return [ui.status,ui.name,ui.handle].join(':');
-  return JSON.stringify([ui.board,ui[ui.tab]]);
+  return JSON.stringify([ui.tab===2&&ui.board,ui[ui.tab]]);
 }
 function render(){
   const p=state.data.prefs,today=day();
   ui.name=p.name||account.display_name||ui.session?.user.email?.split('@')[0]||'Пользователь';
   ui.avatar=p.avatar||account.avatar;
   if(previousData!==state.data||previousDay!==today){
-    panels.clear();previousData=state.data;
+    root.replaceChildren();panels.clear();visiblePanel=null;previousData=state.data;
     document.documentElement.classList.toggle('lite',p.lite);
   }
   if(previousAvatar!==ui.avatar||previousName!==ui.name){
     $('#account').innerHTML=avatar(ui.name,ui.avatar);
-    previousAvatar=ui.avatar;previousName=ui.name;panels.delete(3);
+    previousAvatar=ui.avatar;previousName=ui.name;
+    if(panels.has(3))panels.get(3).sig=null;
   }
   if(previousDay!==today){$('#date').textContent=calendar.format(new Date());previousDay=today}
   if(selected!==ui.tab){
@@ -50,14 +51,23 @@ function render(){
   }
   const sig=signature();
   let panel=panels.get(ui.tab);
-  if(!panel||panel.sig!==sig){
+  if(!panel){
     const node=document.createElement('div');
     node.className='screen';
-    node.innerHTML=page(state.data,ui);
-    panel={node,sig};
+    panel={node};
     panels.set(ui.tab,panel);
   }
-  if(root.firstChild!==panel.node)root.replaceChildren(panel.node);
+  if(panel.sig!==sig){
+    panel.node.innerHTML=page(state.data,ui);
+    panel.sig=sig;
+  }
+  // Keep the other tabs laid out, clipped and outside the focus order.
+  if(visiblePanel!==panel){
+    if(visiblePanel)visiblePanel.node.setAttribute('inert','');
+    panel.node.removeAttribute('inert');
+    if(!panel.node.isConnected)root.append(panel.node);
+    visiblePanel=panel;
+  }
 }
 let transition;
 function go(tab){
@@ -73,7 +83,7 @@ function go(tab){
   }
 }
 function refreshResults(){
-  const box=$('#results');
+  const box=$('#results-'+ui.tab);
   if(!box)return;
   const scroll=box.querySelector('.board')?.scrollLeft;
   box.innerHTML=results(state.data,ui);
@@ -148,7 +158,7 @@ async function sync(manual=false){
         if(snapshot.dirty&&result.next)state=await write(key,{...state,rev:result.next.rev,dirty:true});
         retry=true;
       }else if(result.next){
-        if(!snapshot.dirty&&(modal.open||editing||$('#search')?.matches(':focus'))){
+        if(!snapshot.dirty&&(modal.open||editing||$('#search-'+ui.tab)?.matches(':focus'))){
           retry=true;
         }else{
           state=await write(key,result.next);
@@ -266,9 +276,15 @@ document.addEventListener('click',e=>{
   act(b.dataset.act,b.dataset.id||'').catch(fail);
 });
 document.addEventListener('input',e=>{
-  if(e.target.id==='search'){
+  if(e.target.id==='search-'+ui.tab){
     const f=ui[ui.tab];f.q=e.target.value;delete f.limit;delete f.columns;
     refreshResults();
+  }
+});
+form.addEventListener('click',e=>{
+  // The whole date field is a touch target, including the formatted text.
+  if(e.target.type==='date'&&e.target.showPicker&&e.isTrusted){
+    try{e.target.showPicker()}catch{/* Native tap fallback on iOS. */}
   }
 });
 form.addEventListener('change',e=>{

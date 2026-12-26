@@ -50,24 +50,28 @@ try{
       }
       function summary(values){
         values.sort((a,b)=>a-b);
-        return [0.5,0.95,1].map(q=>Number(values[Math.ceil(q*n)-1].toFixed(2)));
+        return [0.5,0.95,1].map(q=>Number(values[Math.ceil(q*values.length)-1].toFixed(2)));
       }
       metrics[name]={js:summary(samples),throughLayout:summary(layouts)};
+      if(name==='tabs'){
+        metrics.firstRound=layouts.slice(0,4);
+        metrics.byTab=tabs.map((_,tab)=>summary(layouts.filter((_,i)=>(i+1)%4===tab)));
+      }
     }
     const tabs=[...document.querySelectorAll('nav button')];
     await sample('tabs',80,i=>tabs[(i+1)%4].click());
     const buttons=[...document.querySelectorAll('[data-act=period]')];
     await sample('chart',30,i=>buttons[(i+1)%3].click());
     tabs[1].click();
-    const search=$('#search');
+    const search=$('#search-1');
     await sample('search',30,i=>{
       search.value=['Студия 2','Студия 25','Студия 254',''][i%4];
       search.dispatchEvent(new Event('input',{bubbles:true}));
     });
     search.value='';search.dispatchEvent(new Event('input',{bubbles:true}));
-    metrics.visible=document.querySelectorAll('#results .item').length;
-    $('[data-act=moreRows]').click();
-    metrics.more=document.querySelectorAll('#results .item').length;
+    metrics.visible=document.querySelectorAll('#results-1 .item').length;
+    $('#results-1 [data-act=moreRows]').click();
+    metrics.more=document.querySelectorAll('#results-1 .item').length;
     return metrics;
    });
    console.log('PERF',engine.name(),'ms [median,p95,max]',JSON.stringify(timings));

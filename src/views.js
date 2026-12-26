@@ -34,7 +34,7 @@ function home(db,ui){
 }
 export function filterBar(ui){
   const f=ui[ui.tab],filtered=f.mode!=='all'||f.sort!=='newest'||f.owner;
-  return `<div class="tools"><div class="search">${icon('search')}<input type="search" aria-label="Поиск" placeholder="${ui.tab===1?'Имя, телефон, заметки':'Сделка, клиент, ответственный'}" value="${esc(f.q)}" id="search"></div>${btn('filter',icon('filter')+(filtered?'<i class="dot"></i>':''),'round','','Фильтры и сортировка')}</div>`;
+  return `<div class="tools"><div class="search">${icon('search')}<input type="search" aria-label="Поиск" placeholder="${ui.tab===1?'Имя, телефон, заметки':'Сделка, клиент, ответственный'}" value="${esc(f.q)}" id="search-${ui.tab}"></div>${btn('filter',icon('filter')+(filtered?'<i class="dot"></i>':''),'round','','Фильтры и сортировка')}</div>`;
 }
 // Render a phone viewport plus overscan. Totals and search always use the full data set.
 export const initialRows=12,initialCards=5,pageSize=24;
@@ -108,5 +108,5 @@ export function profile(db,ui){
 export function page(db,ui){
   if(!ui.tab)return home(db,ui);
   if(ui.tab===3)return profile(db,ui);
-  return (ui.tab===2?`<div class="seg">${btn('board','Воронка',ui.board?'on':'')}${btn('list','Список',!ui.board?'on':'')}</div>`:'')+filterBar(ui)+'<section id="results">'+results(db,ui)+'</section>';
+  return (ui.tab===2?`<div class="seg">${btn('board','Воронка',ui.board?'on':'')}${btn('list','Список',!ui.board?'on':'')}</div>`:'')+filterBar(ui)+'<section id="results-'+ui.tab+'">'+results(db,ui)+'</section>';
 }
