@@ -59,14 +59,28 @@ for(const engine of [chromium,webkit]){
   server=await serve();if(!mobile)await ctx.setOffline(false);
   await tab(3);await click('bulk');await fill('lines','Другой | 321 | Город | | 130,15');await p.locator('.save').click();await has('Проверка импорта');await save();
   await tab(1);await has('Другой');
-  await ctx.route('https://*.supabase.co/**',route=>{
-    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, PATCH','Access-Control-Allow-Headers':'apikey, authorization, content-type, prefer'}});
-    const url=new URL(route.request().url());
-    const body=url.pathname.endsWith('/token')?{access_token:'test',expires_at:4102444800,user:{id:'aaaaaaaa-0000-0000-0000-000000000001',email:'demo@example.org'}}:[];
-    return route.fulfill({status:200,json:body,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'}});
-  });
+  // Match requests before the browser's network stack or service worker can see them.
+  function mockIdentity(){
+    const real=window.fetch;
+    window.fetch=async (input,opts={})=>{
+      const url=new URL(typeof input==='string'?input:input.url,location.href);
+      if(!url.hostname.endsWith('.supabase.co'))return real(input,opts);
+      const response=body=>new Response(JSON.stringify(body),{status:200,headers:{'Content-Type':'application/json'}});
+      if(url.pathname.endsWith('/token'))return response({access_token:'test',expires_at:4102444800,user:{id:'aaaaaaaa-0000-0000-0000-000000000001',email:'demo@example.org'}});
+      if(url.pathname.endsWith('/crm_state')){
+        if(opts.method==='POST'||opts.method==='PATCH')sessionStorage.setItem('test-cloud',opts.body);
+        const snapshot=sessionStorage.getItem('test-cloud');
+        return response(snapshot?[JSON.parse(snapshot)]:[]);
+      }
+      return response([]);
+    };
+  }
+  await p.addInitScript(mockIdentity);await p.evaluate(mockIdentity);
   await tab(3);await click('login');await fill('email','demo@example.org');await fill('password','test-session');
-  await p.locator('.save').click();await has('Здесь будет история');await tab(3);await has('ATL-AAAAAA');await click('logout');await p.locator('.save').click();
+  await p.locator('.save').click();await has('Здесь будет история');await tab(3);await has('ATL-AAAAAA');await has('Синхронизировано');
+  await click('localImport');await has('Проверка импорта');await save();
+  await p.waitForFunction(()=>JSON.parse(sessionStorage.getItem('test-cloud')||'null')?.payload.clients.length===3);
+  await click('logout');await p.locator('.save').click();
   await has('Последние действия');await tab(1);await has('Другой');
   assert.deepEqual(errors,[]);console.log(engine.name(),'offline and persistence OK');
  }catch(e){console.log((await p.locator('body').innerText()).slice(0,1200));throw e}
