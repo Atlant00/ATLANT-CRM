@@ -90,9 +90,23 @@ export function chart(db,ui){
       <div class="period-switch">${toggle('period',periods,ui.period)}</div>
     </div>`;
 }
+const chartCache=new WeakMap();
 export function updateChart(el,db,ui){
-  el.querySelectorAll('[aria-pressed]').forEach(b=>b.setAttribute('aria-pressed',String(ui[b.dataset.act])===b.dataset.id));
-  el.querySelector('.chart-main').outerHTML=plot(series(db,ui.period),ui.metric);
+  for(const b of el.querySelectorAll('[aria-pressed]')){
+    const selected=String(String(ui[b.dataset.act])===b.dataset.id);
+    if(b.getAttribute('aria-pressed')!==selected)b.setAttribute('aria-pressed',selected);
+  }
+  const main=el.querySelector('.chart-main');
+  const data=series(db,ui.period);
+  let plots=chartCache.get(data);
+  if(!plots){plots=new Map();chartCache.set(data,plots)}
+  let template=plots.get(ui.metric);
+  if(!template){
+    template=document.createElement('template');
+    template.innerHTML=plot(data,ui.metric);
+    plots.set(ui.metric,template);
+  }
+  main.replaceWith(template.content.cloneNode(true));
 }
 export function chartInteraction(root,source){
   let tracking;

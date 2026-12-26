@@ -51,15 +51,17 @@ function indexFor(db){
     group.sum+=d.amount;group.open||=active(d);group.names.push(d.title);
   }
   for(const c of db.clients)text.set(c,[c.name,c.phone,c.email,c.notes,c.links,c.address,...(related.get(c.id)?.names||[])].join(' ').toLowerCase());
-  const result={clients,text,related};indexes.set(db,result);return result;
+  const sorted=xs=>[...xs].sort((a,b)=>b.created-a.created);
+  const result={clients,text,related,newest:[null,sorted(db.clients),sorted(db.deals)]};indexes.set(db,result);return result;
 }
 const compare=new Intl.Collator('ru',{numeric:true});
 export function results(db,ui){
   const f=ui[ui.tab],people=ui.tab===1,q=f.q.trim().toLowerCase(),ar=f.mode==='archive';
-  const {clients:clientById,text,related}=indexFor(db);
+  const {clients:clientById,text,related,newest}=indexFor(db);
   const total=a=>a.reduce((s,d)=>s+d.amount,0);
   const owner=f.owner?.toLowerCase();
-  const list=(people?db.clients:db.deals).filter(o=>{
+  const source=f.sort==='newest'?newest[ui.tab]:people?db.clients:db.deals;
+  const list=source.filter(o=>{
     if(o.archived!==ar)return false;
     if(people){
       const group=related.get(o.id);
@@ -71,7 +73,7 @@ export function results(db,ui){
     return !q||text.get(o).includes(q);
   });
   const val=o=>people?related.get(o.id)?.sum||0:o.amount;
-  list.sort((a,b)=>f.sort==='name'?compare.compare(a.name||a.title,b.name||b.title):f.sort==='amount'?val(b)-val(a):f.sort==='due'?(a.due||'z').localeCompare(b.due||'z'):b.created-a.created);
+  if(f.sort!=='newest')list.sort((a,b)=>f.sort==='name'?compare.compare(a.name||a.title,b.name||b.title):f.sort==='amount'?val(b)-val(a):f.sort==='due'?(a.due||'z').localeCompare(b.due||'z'):b.created-a.created);
   const n=list.length;
   const limit=f.limit||initialRows;
   const more=(remaining,id='')=>remaining>0?btn('moreRows','Показать ещё · '+Math.min(pageSize,remaining),'link add',id):'';
@@ -103,7 +105,7 @@ export function profile(db,ui){
   </div>${title('Управление данными')}<div class="glass panel">
   ${row('export','download','Экспорт','JSON')}${row('import','upload','Импорт','JSON')}</div>
   <p class="hint">Архив доступен в фильтрах клиентов и сделок. Восстановление из JSON добавляет записи без замены базы.</p>
-  <div class="version">ATLANT CRM &nbsp; / &nbsp; 1.0.4</div></section></div>`;
+  <div class="version">ATLANT CRM &nbsp; / &nbsp; 1.0.5</div></section></div>`;
 }
 export function page(db,ui){
   if(!ui.tab)return home(db,ui);

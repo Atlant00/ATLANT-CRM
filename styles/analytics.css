@@ -74,3 +74,47 @@
   .board{scrollbar-width:none}
   .board::-webkit-scrollbar{display:none}
 }
+
+/* Short travel, no layout animation. Keep scrolling independent of the dock. */
+:root{--glide:cubic-bezier(.18,.8,.24,1)}
+#view{overflow-anchor:none}
+.screen[inert]{visibility:hidden}
+.board{overscroll-behavior-x:contain;scrollbar-width:none;scroll-padding-inline:1px}
+.board::-webkit-scrollbar{display:none}
+.board section{contain:layout style}
+.seg,.metric-switch,.period-switch{position:relative;isolation:isolate}
+.seg button,.metric-switch button,.period-switch button{transition:color .14s,transform .15s var(--glide)}
+@supports selector(:has(*)){
+ .seg:before,.period-switch:before,.metric-switch:before{
+   content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:32px;
+   transition:transform .23s var(--glide);
+ }
+ .seg .on,.period-switch [aria-pressed=true]{background:none;box-shadow:none}
+ .seg .on{color:white}
+ .seg:before,.period-switch:before{
+   background:linear-gradient(155deg,#ffffff28,#ffffff0b);
+   box-shadow:inset 0 1px #ffffff47,inset 0 -1px #ffffff1f,inset 0 0 0 1px #ffffff10;
+ }
+ .seg:before{left:4px;top:4px;bottom:4px;width:calc(50% - 4px)}
+ .seg:has(button:nth-child(2).on):before{transform:translateX(100%)}
+ .period-switch:before{left:2px;top:2px;bottom:2px;width:calc((100% - 10px)/3)}
+ .period-switch:has(button:nth-child(2)[aria-pressed=true]):before{transform:translateX(calc(100% + 3px))}
+ .period-switch:has(button:nth-child(3)[aria-pressed=true]):before{transform:translateX(calc(200% + 6px))}
+ .metric-switch [aria-pressed=true]:after{display:none}
+ .metric-switch:before{left:0;bottom:-1px;height:2px;width:calc((100% - 6px)/3);background:#fff;box-shadow:0 0 8px #fff8;transform:scaleX(.68)}
+ .metric-switch:has(button:nth-child(2)[aria-pressed=true]):before{transform:translateX(calc(100% + 3px)) scaleX(.68)}
+ .metric-switch:has(button:nth-child(3)[aria-pressed=true]):before{transform:translateX(calc(200% + 6px)) scaleX(.68)}
+}
+nav:before{transition:transform .27s cubic-bezier(.2,.88,.26,1.08)}
+nav.scrub:before{transition:none}
+nav button{transition:color .14s,transform .2s var(--glide)}
+nav button:active{transform:scale(.94)}
+dialog:not(.auth)::backdrop{background:#000a;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+dialog:not(.auth)[open] form{animation:float-in .2s var(--glide)}
+dialog.editor .editor-page:not([hidden]),.chart-main,#toast:not(:empty){animation:soft-in .18s var(--glide)}
+#action button,.round,.soft,.primary,.line,.row{transition:transform .22s var(--glide),opacity .14s}
+#action button:active,.round:active,.soft:active,.primary:active{transform:scale(.95);transition-duration:55ms}
+.line:active,.row:active{transform:scale(.986);opacity:.82;transition-duration:55ms}
+@keyframes float-in{from{transform:translate3d(0,6px,0) scale(.99);opacity:.76}}
+@keyframes soft-in{from{opacity:.68}}
+@media(prefers-reduced-motion:reduce){dialog:not(.auth)[open] form,dialog.editor .editor-page:not([hidden]),.chart-main,#toast:not(:empty){animation:none}}

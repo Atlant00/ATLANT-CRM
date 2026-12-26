@@ -9,8 +9,9 @@ export function money(value){
   if(!/^\d{1,11}(\.\d{1,2})?$/.test(n)) throw Error('Введите сумму в рублях, например 12500,50');
   return Math.round(Number(n)*100);
 }
+const grouped=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
 export const rub=n=>{
-  const whole=Math.trunc(Math.abs(n)/100).toLocaleString('en-US')
+  const whole=grouped.format(Math.trunc(Math.abs(n)/100))
   const part=Math.abs(n)%100
   return (n<0?'−':'')+whole+(part?'.'+String(part).padStart(2,'0'):'')+' ₽'
 };

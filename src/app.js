@@ -38,6 +38,7 @@ function panelFor(view){
     panels.set(view.tab,panel);
   }
   if(panel.sig!==sig){
+    panel.recent=new Map();
     panel.node.innerHTML=page(state.data,view);
     panel.sig=sig;
   }
@@ -46,7 +47,7 @@ function panelFor(view){
 // Prepare one populated tab at a time after the first paint. Never interrupt a form or search.
 function prepareLists(){
   const data=state.data;
-  const tabs=[1,2].filter(tab=>tab===1?data.clients.length:data.deals.length);
+  const tabs=[1,2,3].filter(tab=>tab===3?data.clients.length+data.deals.length:tab===1?data.clients.length:data.deals.length);
   function next(){
     if(!tabs.length)return;
     const run=()=>{
@@ -81,11 +82,14 @@ function render(){
   }
   if(previousDay!==today){$('#date').textContent=calendar.format(new Date()).replace(/[а-яё]+/giu,w=>w[0].toUpperCase()+w.slice(1));previousDay=today}
   if(selected!==ui.tab){
+    const previous=selected;
     selected=ui.tab;
     $('#heading').textContent=tabs[ui.tab][1];
     $('#action').innerHTML=ui.tab===3?small('prefs','edit','Настроить профиль'):small(['quick','client','deal'][ui.tab],'plus',['Добавить','Добавить клиента','Создать сделку'][ui.tab]);
     dock.style.setProperty('--pos',String(ui.tab));
-    [...dock.children].forEach((el,i)=>el.setAttribute('aria-current',i===ui.tab?'page':'false'));
+    if(previous<0)for(const el of dock.children)el.setAttribute('aria-current','false');
+    else dock.children[previous].setAttribute('aria-current','false');
+    dock.children[selected].setAttribute('aria-current','page');
   }
   const panel=panelFor(ui);
   // Keep the other tabs laid out, clipped and outside the focus order.
@@ -100,23 +104,40 @@ let transition;
 function go(tab){
   const scrolled=window.scrollY>0;
   if(modal.open)modal.close();
-  const switching=ui.tab!==tab;
+  const direction=Math.sign(tab-ui.tab);
+  const switching=direction!==0;
   if(switching)ui.expanded=false;
   ui.tab=tab;render();
   if(scrolled)window.scrollTo(0,0);
   if(switching&&!state.data.prefs.lite&&!reduce.matches){
     transition?.cancel();
-    transition=visiblePanel.node.animate([{opacity:.81,transform:'translate3d(0,3px,0)'},{opacity:1,transform:'none'}],{duration:138,easing:'ease-out'});
+    transition=visiblePanel.node.animate([
+      {opacity:.72,transform:'translate3d('+direction*12+'px,0,0)'},
+      {opacity:1,transform:'translate3d(0,0,0)'}
+    ],{duration:205,easing:'cubic-bezier(.18,.8,.24,1)'});
   }
 }
 function refreshResults(){
   const box=$('#results-'+ui.tab);
   if(!box)return;
+  const panel=panels.get(ui.tab),sig=signature(ui);
+  if(sig===panel.sig)return;
+  // Keep a short history of small lists for backspacing. Discard on data changes.
+  const recent=panel.recent;
   const scroll=box.querySelector('.board')?.scrollLeft;
-  box.innerHTML=results(state.data,ui);
-  const board=box.querySelector('.board');
-  if(board&&scroll)board.scrollLeft=scroll;
-  panels.get(ui.tab).sig=signature(ui);
+  let next=recent.get(sig);
+  if(next)recent.delete(sig);
+  else{
+    next=box.cloneNode(false);
+    next.innerHTML=results(state.data,ui);
+  }
+  box.replaceWith(next);
+  if(!box.querySelector('.board')&&box.querySelectorAll('.item').length<=initialRows){
+    recent.set(panel.sig,box);
+    if(recent.size>4)recent.delete(recent.keys().next().value);
+  }
+  if(scroll)next.querySelector('.board')?.scrollTo(scroll,0);
+  panel.sig=sig;
 }
 chartInteraction(root,()=>({db:state.data,metric:ui.metric,period:ui.period}));
 function sheet(name,body,cb,ok='Сохранить'){
@@ -259,7 +280,12 @@ async function act(a,id){
     case 'stage':case 'openTab':ui[2]={...freshFilter(),mode:id||'active'};return go(2);
     case 'agenda':return sheet('Все задачи',agenda(db)+db.tasks.filter(t=>t.archived).map(t=>row('task','archive',t.title,'Архив',t.id)).join(''));
     case 'expand':ui.expanded=!ui.expanded;return render();
-    case 'board':case 'list':ui.board=a==='board';localStorage.setItem('atlant-crm-board',String(ui.board));return render();
+    case 'board':case 'list':{
+      if(ui.board===(a==='board'))return;
+      ui.board=a==='board';localStorage.setItem('atlant-crm-board',String(ui.board));
+      for(const button of visiblePanel.node.querySelectorAll('.seg button'))button.classList.toggle('on',button.dataset.act===a);
+      return refreshResults();
+    }
     case 'filter':return filters(ctx);
     case 'reset':ui[ui.tab]=freshFilter();modal.close();return render();
     case 'detail':{const c=db.clients.find(c=>c.id===id);return sheet(c.name,detail(db,c))}
