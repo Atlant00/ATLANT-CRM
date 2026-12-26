@@ -13,14 +13,18 @@ jobs:
         with:
           persist-credentials: false
       - run: node tests/live.mjs
-      - if: github.ref_name != 'main'
+      - name: Model and backup tests
+        run: node tests/model.mjs
+      - name: Install Chromium and WebKit
+        if: github.ref_name != 'main'
+        timeout-minutes: 5
         run: |
-          test -s docs/audit.md
-          if test -f tests/browser.mjs; then
-            node tests/model.mjs
-            npm install --ignore-scripts --no-save --no-audit playwright@1.56.1
-            npx playwright install --with-deps chromium webkit
-            mkdir -p "$RUNNER_TEMP/public/ATLANT-CRM"
-            cp -R index.html src assets styles manifest.webmanifest sw.js "$RUNNER_TEMP/public/ATLANT-CRM/"
-            node tests/browser.mjs
-          fi
+          npm install --ignore-scripts --no-save --no-audit playwright@1.56.1
+          npx playwright install --with-deps chromium webkit
+      - name: Browser scenarios including origin shutdown
+        if: github.ref_name != 'main'
+        timeout-minutes: 3
+        run: |
+          mkdir -p "$RUNNER_TEMP/public/ATLANT-CRM"
+          cp -R index.html src assets styles manifest.webmanifest sw.js "$RUNNER_TEMP/public/ATLANT-CRM/"
+          timeout 130 node tests/browser.mjs

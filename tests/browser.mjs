@@ -53,12 +53,14 @@ for(const engine of [chromium,webkit]){
   await p.waitForFunction(()=>navigator.serviceWorker.controller!==null);
   await stop(server);server=null;
   if(!mobile)await ctx.setOffline(true);
+  console.log('Origin stopped for',engine.name());
   await p.goto(root+'index.html?restart=1');await has('Последние действия');await tab(1);await has('Студия <North>');await fits();
   assert.ok(await p.evaluate(()=>localStorage.getItem('atlant_crm_v3_leads').includes('Перенос')));
   server=await serve();if(!mobile)await ctx.setOffline(false);
   await tab(3);await click('bulk');await fill('lines','Другой | 321 | Город | | 130,15');await p.locator('.save').click();await has('Проверка импорта');await save();
   await tab(1);await has('Другой');
   await ctx.route('https://*.supabase.co/**',route=>{
+    if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET, POST, PATCH','Access-Control-Allow-Headers':'apikey, authorization, content-type, prefer'}});
     const url=new URL(route.request().url());
     const body=url.pathname.endsWith('/token')?{access_token:'test',expires_at:4102444800,user:{id:'aaaaaaaa-0000-0000-0000-000000000001',email:'demo@example.org'}}:[];
     return route.fulfill({status:200,json:body,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'}});
