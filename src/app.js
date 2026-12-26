@@ -92,7 +92,7 @@ function render(){
     $('#heading').textContent=tabs[ui.tab][1];
     $('#action').innerHTML=ui.tab===3?small('prefs','edit','Настроить профиль'):small(['quick','client','deal'][ui.tab],'plus',['Добавить','Добавить клиента','Создать сделку'][ui.tab]);
     dock.style.setProperty('--pos',String(ui.tab));
-    if(previous<0)for(const el of dock.children)el.setAttribute('aria-current','false');
+    if(previous<0)for(const el of dock.querySelectorAll('button'))el.setAttribute('aria-current','false');
     else dock.children[previous].setAttribute('aria-current','false');
     dock.children[selected].setAttribute('aria-current','page');
   }
@@ -119,10 +119,10 @@ function go(tab,shortcut=false){
   if(currentY!==target)window.scrollTo({top:target,behavior:!switching&&!reduce.matches&&!state.data.prefs.lite?'smooth':'instant'});
   if(switching&&!state.data.prefs.lite&&!reduce.matches){
     transition?.cancel();
-    transition=visiblePanel.node.animate([
+    transition=$('#heading').animate([
       {opacity:.88,transform:'translate3d('+direction*8+'px,0,0)'},
       {opacity:1,transform:'translate3d(0,0,0)'}
-    ],{duration:178,easing:'cubic-bezier(.18,.8,.24,1)'});
+    ],{duration:155,easing:'cubic-bezier(.18,.8,.24,1)'});
   }
 }
 function refreshResults(){

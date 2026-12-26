@@ -100,13 +100,15 @@ export function updateChart(el,db,ui){
   const data=series(db,ui.period);
   let plots=chartCache.get(data);
   if(!plots){plots=new Map();chartCache.set(data,plots)}
-  let template=plots.get(ui.metric);
-  if(!template){
-    template=document.createElement('template');
-    template.innerHTML=plot(data,ui.metric);
-    plots.set(ui.metric,template);
+  let node=plots.get(ui.metric)
+  // Never reuse a graph left in an interactive state.
+  if(!node||node.querySelector('.plot').getAttribute('aria-valuenow')!=='0'){
+    const holder=document.createElement('template')
+    holder.innerHTML=plot(data,ui.metric)
+    node=holder.content.firstElementChild
+    plots.set(ui.metric,node)
   }
-  main.replaceWith(template.content.cloneNode(true));
+  if(node!==main)main.replaceWith(node)
 }
 export function chartInteraction(root,source){
   let tracking,frame
