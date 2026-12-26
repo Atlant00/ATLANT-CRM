@@ -60,8 +60,13 @@ export async function profile(id,token){
 }
 export async function exchange(state,id,token){
   const table='/rest/v1/crm_state',match='?user_id=eq.'+encodeURIComponent(id);
-  const [remote]=await request(table+match+'&select=revision,payload',token);
-  const rev=remote?.revision||0;
+  const [metadata]=await request(table+match+'&select=revision',token);
+  let rev=metadata?.revision||0;
+  let remote;
+  if(rev!==state.rev&&metadata){
+    [remote]=await request(table+match+'&select=revision,payload',token);
+    rev=remote?.revision||0;
+  }
   if(rev!==state.rev){
     if(!remote||state.dirty||rev<state.rev)return {conflict:true,remote};
     return {next:{...state,data:validate(remote.payload),rev}};

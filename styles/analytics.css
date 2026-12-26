@@ -1,0 +1,69 @@
+/* Overview · compact controls and native SVG charts */
+:root{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.screen,.dashboard,.dashboard>section,#statistics,.chart,.plot,.chart-main{min-width:0}
+.chart{padding:10px 14px 12px;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 86% 20%,#fff1,transparent 58%),linear-gradient(145deg,#ffffff0b,#ffffff03);box-shadow:inset 0 1px 0 #ffffff24}
+.metric-switch,.period-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:3px}
+.metric-switch{border-bottom:1px solid #ffffff14}
+.chart button{font-weight:550;min-height:36px;font-size:13px;color:#b1b1b1;position:relative;letter-spacing:-.01em;white-space:nowrap;line-height:1.2}
+.chart button:before{content:'';position:absolute;inset:-4px 0}
+.chart button[aria-pressed=true]{color:white}
+.metric-switch [aria-pressed=true]:after{content:'';position:absolute;bottom:-1px;left:15%;right:15%;height:2px;background:#fff;box-shadow:0 0 8px #fff9;border-radius:4px}
+.period-switch{margin:11px 0 0;padding:2px;border-radius:50px;background:#0005;border:1px solid #ffffff14}
+.period-switch button{font-size:12px;min-height:32px;border-radius:30px}
+.period-switch [aria-pressed=true]{background:linear-gradient(135deg,#ffffff23,#ffffff09);box-shadow:inset 0 1px 0 #ffffff35,inset 0 -1px 0 #ffffff1a,inset 0 0 0 1px #ffffff12}
+.chart-readout{display:flex;align-items:center;justify-content:space-between;margin:11px 2px 6px;gap:8px;font-variant-numeric:tabular-nums}
+.chart-readout b{font-size:23px;letter-spacing:-.04em;text-shadow:0 0 12px #fff3;line-height:1.25}
+.chart-readout span{font-size:12px;flex:none;color:#bdbdbd}
+.plot-row{display:flex;gap:8px;align-items:stretch}
+.plot{flex:1;touch-action:pan-y;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.plot svg{display:block;width:100%;height:100px;overflow:visible}
+.x-axis,.y-axis{color:#aaa;font-size:11px;line-height:14px;display:flex;justify-content:space-between;pointer-events:none}
+.x-axis{margin:1px 0 0}
+.y-axis{max-width:28%;padding:3px 0 19px;flex-direction:column;text-align:right;font-size:10px}
+.report>small,.report>p{margin:7px 0}
+.report>h3{font-size:17px;font-weight:600;letter-spacing:-.3px;margin:20px 0 0}
+.figures{margin:10px 0 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.figures>div{background:#ffffff08;padding:13px;border-radius:18px;border:1px solid #ffffff14}
+.figures b{display:block;font-size:19px;letter-spacing:-.025em;margin-top:3px}
+.breakdown{display:grid;width:100%;padding:10px 0;grid-template-columns:1fr auto;gap:7px;font-size:14px}
+.breakdown b{font-size:14px;justify-self:end}
+.breakdown svg{grid-column:span 2;width:100%;height:5px}
+@media(max-width:729px){
+  main{padding-top:calc(10px + env(safe-area-inset-top))}
+  .heading{margin:15px 0 13px}
+  .hero{min-height:134px;padding:17px 19px}
+  .hero strong{margin:7px 0 12px}
+  .meter{max-width:92px}
+  .pair{margin-top:10px;gap:10px}
+  .kpi{padding:13px 15px;position:relative}
+  .kpi strong{font-size:27px;margin:0 0 2px;padding-left:30px;line-height:1.12}
+  .kpi>div{position:absolute;top:17px;left:14px;right:14px}
+  .kpi>div svg:first-child{width:19px}
+  .kpi small{font-size:12px}
+  main .section{margin:16px 1px 8px}
+  .section .link{min-height:34px}
+  .board .section{margin-bottom:13px}
+  nav{bottom:max(9px,env(safe-area-inset-bottom))}
+  nav button{height:51px;gap:3px}
+  .chart{padding-top:6px}
+}
+@media(max-width:365px){
+  .chart{padding-inline:10px}
+  .chart button{font-size:12px}
+  .period-switch button{font-size:11px}
+  .chart-readout b{font-size:20px}
+  .kpi small{font-size:11px}
+  .kpi>div{right:10px}
+  .hero{min-height:118px;padding:14px}
+  .plot svg{height:82px}
+  .y-axis{padding:1px 0 17px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  nav{bottom:4px}
+  nav button{height:39px;flex-direction:row;gap:6px}
+  main{padding-bottom:75px}
+}
+@media(hover:none){
+  .board{scrollbar-width:none}
+  .board::-webkit-scrollbar{display:none}
+}

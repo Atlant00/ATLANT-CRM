@@ -24,7 +24,10 @@ try{
    }
    await p.locator('nav button').last().click();
    await p.locator('atlant-streak').last().waitFor();
-   assert.match(await p.locator('atlant-streak').last().textContent(),/3 дня подряд/);
+   const badge=p.locator('atlant-streak').last();
+   assert.equal(await badge.textContent(),'3');
+   assert.equal(await badge.locator('svg').count(),1);
+   assert.match(await badge.getAttribute('aria-label'),/3 дня подряд/);
    assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('atlant:activity:1:guest')).days.length),4);
    console.log(name,'shared three-day streak OK');
  }

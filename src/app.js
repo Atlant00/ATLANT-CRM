@@ -1,5 +1,6 @@
 import {day,merge,money,note,unpack,validate} from './model.js';
-import {btn,esc,icon,row,small,field,area,fileData,avatar,download,tabs} from './ui.js';
+import {chartInteraction,report,updateChart} from './analytics.js';
+import {btn,esc,icon,row,small,field,area,dateText,avatar,download,tabs} from './ui.js';
 import {page,results,agenda} from './views.js';
 import {detail,editor,archive,filters,settings} from './forms.js';
 import {stepFields,liquidDock,fitSheet} from './glass.js';
@@ -8,7 +9,8 @@ import * as cloud from './cloud.js';
 const $=s=>document.querySelector(s), modal=$('dialog'), form=$('form');
 const resizeSheet=fitSheet(modal);
 const freshFilter=()=>({q:'',sort:'newest',mode:'all',owner:''});
-const ui={tab:0,board:true,1:freshFilter(),2:freshFilter(),status:'На устройстве'};
+form.addEventListener('fieldchange',resizeSheet);
+const ui={tab:0,period:7,metric:'income',board:true,1:freshFilter(),2:freshFilter(),status:'На устройстве'};
 let state,key,account={},timer,handler,saving=false,conflict=null,editing=false,queue=Promise.resolve();
 const serial=fn=>{const p=queue.then(fn);queue=p.catch(()=>{});return p};
 function toast(message){
@@ -17,23 +19,67 @@ function toast(message){
   if(!modal.open){clearTimeout(timer);timer=setTimeout(()=>el.textContent='',4200)}
 }
 function fail(err){toast(err.message||'Не удалось выполнить действие')}
+const root=$('#view'),dock=$('nav'),panels=new Map();
+const calendar=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+let previousData,previousDay,previousAvatar,previousName,selected=-1;
+function signature(){
+  if(!ui.tab)return [ui.metric,ui.period,!!ui.expanded].join(':');
+  if(ui.tab===3)return [ui.status,ui.name,ui.handle].join(':');
+  return JSON.stringify([ui.board,ui[ui.tab]]);
+}
 function render(){
-  const p=state.data.prefs;
+  const p=state.data.prefs,today=day();
   ui.name=p.name||account.display_name||ui.session?.user.email?.split('@')[0]||'Пользователь';
   ui.avatar=p.avatar||account.avatar;
-  document.documentElement.classList.toggle('lite',p.lite);
-  $('#account').innerHTML=avatar(ui.name,ui.avatar);
-  $('#date').textContent=new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
-  $('#heading').textContent=tabs[ui.tab][1];
-  $('#action').innerHTML=ui.tab===3?small('prefs','edit','Настроить профиль'):small(['quick','client','deal'][ui.tab],'plus',['Добавить','Добавить клиента','Создать сделку'][ui.tab]);
-  $('#view').innerHTML=page(state.data,ui);
-  $('nav').style.setProperty('--pos',ui.tab);
-  document.querySelectorAll('nav button').forEach((el,i)=>el.setAttribute('aria-current',i===ui.tab?'page':'false'));
+  if(previousData!==state.data||previousDay!==today){
+    panels.clear();previousData=state.data;
+    document.documentElement.classList.toggle('lite',p.lite);
+  }
+  if(previousAvatar!==ui.avatar||previousName!==ui.name){
+    $('#account').innerHTML=avatar(ui.name,ui.avatar);
+    previousAvatar=ui.avatar;previousName=ui.name;panels.delete(3);
+  }
+  if(previousDay!==today){$('#date').textContent=calendar.format(new Date());previousDay=today}
+  if(selected!==ui.tab){
+    selected=ui.tab;
+    $('#heading').textContent=tabs[ui.tab][1];
+    $('#action').innerHTML=ui.tab===3?small('prefs','edit','Настроить профиль'):small(['quick','client','deal'][ui.tab],'plus',['Добавить','Добавить клиента','Создать сделку'][ui.tab]);
+    dock.style.setProperty('--pos',String(ui.tab));
+    [...dock.children].forEach((el,i)=>el.setAttribute('aria-current',i===ui.tab?'page':'false'));
+  }
+  const sig=signature();
+  let panel=panels.get(ui.tab);
+  if(!panel||panel.sig!==sig){
+    const node=document.createElement('div');
+    node.className='screen';
+    node.innerHTML=page(state.data,ui);
+    panel={node,sig};
+    panels.set(ui.tab,panel);
+  }
+  if(root.firstChild!==panel.node)root.replaceChildren(panel.node);
 }
 function go(tab){
-  modal.close();if(ui.tab!==tab)ui.expanded=false;ui.tab=tab;render();window.scrollTo(0,0);
-  if(!state.data.prefs.lite&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('#view').animate([{opacity:0,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'});
+  if(modal.open)modal.close();
+  const switching=ui.tab!==tab;
+  if(switching)ui.expanded=false;
+  ui.tab=tab;render();
+  if(window.scrollY)window.scrollTo(0,0);
+  if(switching&&!state.data.prefs.lite&&!reduce.matches){
+    root.getAnimations().forEach(animation=>animation.cancel());
+    root.animate([{opacity:.81,transform:'translate3d(0,3px,0)'},{opacity:1,transform:'none'}],{duration:138,easing:'ease-out'});
+  }
 }
+function refreshResults(){
+  const box=$('#results');
+  if(!box)return;
+  const scroll=box.querySelector('.board')?.scrollLeft;
+  box.innerHTML=results(state.data,ui);
+  const board=box.querySelector('.board');
+  if(board&&scroll)board.scrollLeft=scroll;
+  panels.get(ui.tab).sig=signature();
+}
+chartInteraction(root,()=>({db:state.data,metric:ui.metric,period:ui.period}));
 function sheet(name,body,cb,ok='Сохранить'){
   handler=cb;
   modal.classList.remove('auth');
@@ -75,37 +121,48 @@ function change(edit){
     modal.close();render();toast('Сохранено');schedule();
   }).finally(()=>editing=false);
 }
-function sync(manual=false){
-  if(!ui.session||modal.open)return;
-  return serial(async()=>{
-    if(modal.open)return;
-    try{
-      if(!navigator.onLine)throw Error('Нет сети');
-      ui.status='Обмен…';if(ui.tab===3)render();
-      const token=await cloud.tokenFor(key);
-      if(!account.loaded)account={...await cloud.profile(key,token).catch(()=>({})),loaded:true};
-      if(modal.open)return;
-      const result=await cloud.exchange(state,key,token);
+// The network never holds the local write queue. Reconcile only the snapshot we sent.
+let syncing=false;
+async function sync(manual=false){
+  if(!ui.session||modal.open||syncing)return;
+  syncing=true;
+  const snapshot=state;
+  let retry=false;
+  try{
+    if(!navigator.onLine)throw Error('Нет сети');
+    ui.status='Обмен…';if(ui.tab===3)render();
+    const token=await cloud.tokenFor(key);
+    const profileRequest=account.loaded?null:cloud.profile(key,token).catch(()=>null);
+    const [result,profile]=await Promise.all([cloud.exchange(snapshot,key,token),profileRequest]);
+    if(profile)account={...profile,loaded:true};
+    await serial(async()=>{
       if(result.conflict){
         conflict=result;ui.status='Конфликт';
         if(manual&&!modal.open)resolveConflict();
-      }else{
-        if(result.next){
-          if(!state.dirty&&(modal.open||editing)){schedule();return}
-          state=await write(key,result.next);
-          if(ui.tab===1||ui.tab===2)render();
-        }
-        conflict=null;ui.status='Синхронизировано';
-        if(manual)toast('Синхронизация завершена');
+        return;
       }
-    }catch(err){
-      ui.status=navigator.onLine?'Ошибка':'Нет сети';
-      if(manual)fail(err);
-    }finally{
-      if(ui.tab===3||(!modal.open&&!$('#search')?.matches(':focus')&&ui.tab===0))render();
-      schedule(60000);
-    }
-  });
+      if(state!==snapshot){
+        // A later local edit must remain dirty even if the earlier upload succeeded.
+        if(snapshot.dirty&&result.next)state=await write(key,{...state,rev:result.next.rev,dirty:true});
+        retry=true;
+      }else if(result.next){
+        if(!snapshot.dirty&&(modal.open||editing||$('#search')?.matches(':focus'))){
+          retry=true;
+        }else{
+          state=await write(key,result.next);
+        }
+      }
+      conflict=null;ui.status=retry?'В очереди':'Синхронизировано';
+      if(manual&&!retry)toast('Синхронизация завершена');
+    });
+  }catch(err){
+    ui.status=navigator.onLine?'Ошибка':'Нет сети';
+    if(manual)fail(err);
+  }finally{
+    syncing=false;
+    if(state.data!==snapshot.data||ui.tab===3||previousAvatar!==(state.data.prefs.avatar||account.avatar))render();
+    schedule(retry||state!==snapshot&&state.dirty?1200:60000);
+  }
 }
 function resolveConflict(){
   const remote=conflict?.remote;
@@ -113,7 +170,10 @@ function resolveConflict(){
 }
 function preview(incoming){
   const db=state.data;
-  const added=['clients','deals','tasks'].map(k=>incoming[k].filter(o=>!db[k].some(x=>x.id===o.id)).length);
+  const added=['clients','deals','tasks'].map(k=>{
+    const ids=new Set(db[k].map(o=>o.id));
+    return incoming[k].filter(o=>!ids.has(o.id)).length;
+  });
   merge(structuredClone(db),incoming);
   sheet('Проверка импорта',`<p>Новых клиентов — ${added[0]}<br>Сделок — ${added[1]}<br>Задач — ${added[2]}</p><small>Записи с новыми идентификаторами добавятся в ${ui.session?'аккаунт ATLANT ID':'локальную базу'}. Повторная загрузка старого формата может создать дубликаты.</small>`,()=>change(d=>{merge(d,incoming);note(d,'Импорт данных')}),'Добавить');
 }
@@ -137,6 +197,18 @@ async function act(a,id){
   const db=state.data,ctx={db,ui,sheet,change,render,fresh:()=>state.data};
   switch(a){
     case 'tab':return go(+id);
+    case 'report':return sheet('Статистика',report(db,ui.period));
+    case 'period':case 'metric':{
+      if(ui.tab!==0)return;
+      ui[a]=a==='period'?Number(id):id;
+      updateChart($('#statistics'),db,ui);panels.get(0).sig=signature();return;
+    }
+    case 'moreRows':{
+      const filter=ui[ui.tab];
+      if(id){filter.columns??={};filter.columns[id]=(filter.columns[id]||8)+24}
+      else filter.limit=(filter.limit||24)+24;
+      return refreshResults();
+    }
     case 'close':return modal.close();
     case 'quick':return sheet('Добавить',row('client','people','Клиент')+row('deal','deal','Сделка')+row('task','calendar','Задача'));
     case 'peopleTab':ui[1]=freshFilter();return go(1);
@@ -192,10 +264,18 @@ document.addEventListener('click',e=>{
   act(b.dataset.act,b.dataset.id||'').catch(fail);
 });
 document.addEventListener('input',e=>{
-  if(e.target.id==='search'){ui[ui.tab].q=e.target.value;$('#results').innerHTML=results(state.data,ui)}
+  if(e.target.id==='search'){
+    const f=ui[ui.tab];f.q=e.target.value;delete f.limit;delete f.columns;
+    refreshResults();
+  }
 });
 form.addEventListener('change',e=>{
-  if(e.target.name==='stage')$('#paid').hidden=e.target.value!=='won';
+  const el=e.target;
+  if(el.name==='stage'){$('#paid').hidden=el.value!=='won';resizeSheet()}
+  if(el.type==='date'||el.type==='file'){
+    const text=el.parentElement.querySelector('.picker-face span');
+    if(text)text.textContent=el.type==='date'?dateText(el.value):el.files[0]?.name||'Выберите файл';
+  }
 });
 window.addEventListener('storage',e=>{
   if(ui.session?.linked&&e.key==='atlant-id-auth-v2'&&JSON.parse(e.newValue||'null')?.user?.id!==key){cloud.logout().finally(()=>location.reload());return}

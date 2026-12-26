@@ -1,7 +1,7 @@
 name: CRM verification
 on:
   push:
-    branches: [crm-1.0, glass-streak-1-0-1, main]
+    branches: [crm-1.0, glass-streak-1-0-1, iphone-insights-1-0-2, main]
 permissions:
   contents: read
 jobs:
@@ -25,28 +25,28 @@ jobs:
         if: github.ref_name != 'main'
         with:
           repository: Atlant00/ATLANT-Finance
-          ref: 797955334101773792531305ff36f7a406148fe0
+          ref: 5bc4b6dc090553eb5bd56fd175c6b9fbab5ee83b
           path: ecosystem/ATLANT-Finance
           persist-credentials: false
       - uses: actions/checkout@v6
         if: github.ref_name != 'main'
         with:
           repository: Atlant00/ATLANT-Tasks
-          ref: af4090752e9ad1875bcdb6b75d9b1099e79ddc1d
+          ref: 7291a988f6038543382bd6ffbc18fb4f79846a2a
           path: ecosystem/ATLANT-Tasks
           persist-credentials: false
       - uses: actions/checkout@v6
         if: github.ref_name != 'main'
         with:
           repository: Atlant00/ATLANT-Workout
-          ref: 55eac58d769ca05c065f6040beb8b36d1b257f1b
+          ref: 5af7b163093c0118883f4bd2932b296814a11e27
           path: ecosystem/ATLANT-Workout
           persist-credentials: false
       - uses: actions/checkout@v6
         if: github.ref_name != 'main'
         with:
           repository: Atlant00/Atlant-ID
-          ref: 37411f3a0b35898b21b118ae726eee18e5246710
+          ref: 85cd5ea4ed39f70e445b3b7e293f427005b93eef
           path: ecosystem/Atlant-ID
           persist-credentials: false
       - name: Browser scenarios including origin shutdown
@@ -58,7 +58,10 @@ jobs:
           for site in ecosystem/*; do
             git -C "$site" archive HEAD --format=tar --prefix="$(basename "$site")/" | tar -xf - -C "$RUNNER_TEMP/public"
           done
-          timeout 130 node tests/browser.mjs
+          timeout 135 node tests/browser.mjs
+      - name: WebKit and Chromium interaction timings
+        if: github.ref_name != 'main' && always()
+        run: timeout 100 node tests/speed.mjs
       - name: Shared streak across apps
         if: github.ref_name != 'main' && always()
         run: timeout 90 node tests/ecosystem.mjs

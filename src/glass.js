@@ -17,11 +17,15 @@ export function stepFields(form){
   back.type=next.type='button';back.textContent='Назад';
   controls.append(back,meter,next);steps.at(-1).after(controls);
   const remove=body.querySelector('.inline');
-  let first=0,last=0,delay;
+  let first=0,last=0;
+  for(let i=0;i<steps.length;i++){
+    const fld=input(i);
+    if(fld.tagName==='INPUT')fld.enterKeyHint=i===steps.length-1?'done':'next';
+  }
   function paint(){
     steps.forEach((el,i)=>{
       const hidden=i<first||i>last;
-      if(el.hidden&&!hidden)el.classList.add('reveal');
+      el.classList.toggle('reveal',!hidden&&el.hidden);
       el.hidden=hidden;
     });
     if(remove)remove.hidden=last!==steps.length-1;
@@ -29,16 +33,13 @@ export function stepFields(form){
     meter.textContent=(last+1)+' / '+steps.length;
     next.hidden=last===steps.length-1;
     next.textContent=input(last).value||input(last).required?'Далее':'Пропустить';
-    for(let i=0;i<steps.length;i++){
-      const fld=input(i);
-      if(fld.tagName==='INPUT')fld.enterKeyHint=i===steps.length-1?'done':'next';
-    }
+    meter.setAttribute('aria-label','Поле '+(last+1)+' из '+steps.length);
   }
   function show(i,focus){
-    clearTimeout(delay);
     if(i<0||i>=steps.length||!body.isConnected)return;
     first=Math.max(0,i-1);last=i;paint();
     if(focus)input(i).focus({preventScroll:true});
+    form.dispatchEvent(new Event('fieldchange'));
   }
   function proceed(i){
     const fld=input(i);
@@ -51,15 +52,14 @@ export function stepFields(form){
     const fld=input(i);
     function reveal(e){
       if(e.isComposing||i!==last)return;
-      clearTimeout(delay);paint();
-      if(fld.value.trim()&&fld.validity.valid){
-        const advance=()=>{if(i===last&&body.isConnected&&fld.value.trim())show(i+1,false)};
-        if(e.type==='change'&&fld.matches('select,[type=date],[type=file]'))advance();
-        else delay=setTimeout(advance,420);
-      }
+      if(fld.matches('select,[type=date],[type=file]')&&e.type!=='change')return;
+      if(fld.value.trim()&&fld.validity.valid&&i<steps.length-1){
+        show(i+1,false);
+      }else next.textContent=fld.value||fld.required?'Далее':'Пропустить';
     }
     fld.addEventListener('input',reveal);
     fld.addEventListener('change',reveal);
+    fld.addEventListener('compositionend',reveal);
     fld.addEventListener('keydown',e=>{
       if(e.key==='Enter'&&!e.isComposing&&fld.tagName==='INPUT'&&i<steps.length-1){
         e.preventDefault();proceed(i);
@@ -73,14 +73,15 @@ export function fitSheet(dialog){
   const view=window.visualViewport;
   let frame;
   function fit(){
-    cancelAnimationFrame(frame);
+    if(!dialog.open||frame)return;
     frame=requestAnimationFrame(()=>{
+      frame=0;
       if(!dialog.open)return;
       const h=view?.height||innerHeight;
       const y=view?.offsetTop||0;
       const offset=Math.max(0,document.documentElement.clientHeight-y-h);
-      dialog.style.setProperty('--visible',h+'px');
-      dialog.style.setProperty('--rise',offset+'px');
+      if(dialog.style.getPropertyValue('--visible')!==h+'px')dialog.style.setProperty('--visible',h+'px');
+      if(dialog.style.getPropertyValue('--rise')!==offset+'px')dialog.style.setProperty('--rise',offset+'px');
       dialog.classList.toggle('keyboard',offset>90);
       const field=document.activeElement;
       if(!field||!dialog.contains(field)||!field.matches('textarea,input,select'))return;
@@ -104,7 +105,7 @@ export function liquidDock(nav,choose){
   const tabs=[...nav.querySelectorAll('button')];
   function move(e){
     if(!drag||drag.id!==e.pointerId)return;
-    const pos=Math.max(0,Math.min(tabs.length-1,(e.clientX-drag.left)/drag.step-.5));
+    const pos =Math.max(0,Math.min(tabs.length-1,(e.clientX-drag.left)/drag.step-.5));
     const dx=e.clientX-drag.x,delta=e.clientX-drag.prev;
     if(Math.abs(dx)>5)drag.moved=true;
     drag.prev=e.clientX;
@@ -116,7 +117,10 @@ export function liquidDock(nav,choose){
     nav.style.setProperty('--stretch',1+Math.min(.2,Math.abs(delta)/90));
     nav.style.setProperty('--tilt',Math.max(-6,Math.min(6,delta/2))+'deg');
     nav.style.setProperty('--shine',((pos+.5)/tabs.length*100)+'%');
-    tabs.forEach((tab,i)=>tab.classList.toggle('hovered',i===drag.slot));
+    if(drag.highlight!==drag.slot){
+      drag.highlight=drag.slot;
+      tabs.forEach((tab,i)=>tab.classList.toggle('hovered',i===drag.slot));
+    }
   }
   function end(e){
     if(!drag||drag.id!==e.pointerId)return;

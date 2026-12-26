@@ -15,13 +15,14 @@
   <link rel="stylesheet" href="./styles/tokens.css">
   <link rel="stylesheet" href="./styles/app.css">
   <link rel="stylesheet" href="./styles/glass.css">
+  <link rel="stylesheet" href="./styles/analytics.css">
   <script type="module" src="./src/app.js"></script>
 <script defer src="./atlant-streak.js" data-auth="atlant-crm:session-v1"></script>
 </head>
 <body>
   <div class="ambient" aria-hidden="true"></div>
   <main>
-    <header class="top"><div class="brand"><img src="./assets/icon.svg" width="32" height="32" alt="">ATLANT <span>CRM</span></div><div class="quick-profile"><button class="streak-pill" data-act="tab" data-id="3" title="Серия ATLANT"><i>✦</i><atlant-streak></atlant-streak></button><button id="account" data-act="tab" data-id="3" aria-label="Открыть профиль"></button></div></header>
+    <header class="top"><div class="brand"><img src="./assets/icon.svg" width="32" height="32" alt="">ATLANT <span>CRM</span></div><div class="quick-profile"><button class="streak-pill" data-act="tab" data-id="3" title="Серия ATLANT"><atlant-streak></atlant-streak></button><button id="account" data-act="tab" data-id="3" aria-label="Открыть профиль"></button></div></header>
     <div class="heading"><div><div id="date"></div><h1 id="heading">Главная</h1></div><div id="action"></div></div>
     <div id="view"><p>Открываем CRM…</p><a href="./index.html">Повторить запуск</a></div>
     <a hidden id="retry" href="./index.html">Повторить</a>

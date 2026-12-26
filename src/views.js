@@ -1,7 +1,9 @@
+import {chart} from './analytics.js';
 import {active,day,stats,rub,stages} from './model.js';
 import {avatar,btn,empty,esc,icon,initials,row,small,tag,title,when} from './ui.js';
 export const taskItem=t=>`<div class="task line">${btn('toggle',t.done?icon('check',15):'','tick '+(t.done?'done':''),t.id,t.done?'Открыть задачу':'Завершить задачу')}${btn('task',`<span>${esc(t.title)}</span><small>${!t.done&&t.due<day()?'Просрочено · ':''}${when(t.due)}</small>`,'grow',t.id)}</div>`;
-export const activity=e=>`<div class="line"><i class="dot"></i><div class="grow"><span>${esc(e.title)}</span><small>${when(day(new Date(e.at)))} · ${new Date(e.at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</small></div></div>`;
+const clock=new Intl.DateTimeFormat('ru-RU',{hour:'2-digit',minute:'2-digit'});
+export const activity=e=>`<div class="line"><i class="dot"></i><div class="grow"><span>${esc(e.title)}</span><small>${when(day(new Date(e.at)))} · ${clock.format(new Date(e.at))}</small></div></div>`;
 const tasksOf=db=>db.tasks.filter(t=>!t.archived).sort((a,b)=>a.done-b.done||a.due.localeCompare(b.due));
 export function agenda(db){
   const list=tasksOf(db);
@@ -22,6 +24,7 @@ function home(db,ui){
   }).join('');
   return `<div class="dashboard"><section>${hero(m,db.prefs.target)}
   <div class="pair">${kpi('peopleTab','people','Клиенты',m.customers)}${kpi('openTab','deal','Активные сделки',m.open)}</div>
+  <div id="statistics">${chart(db,ui)}</div>
   ${title('Воронка',btn('openTab',rub(m.portfolio)+icon('right',14),'link'))}<div class="glass summary">${summary}</div></section>
   <section>${title('Ближайшие дела',btn('agenda','Все '+icon('right',14),'link'))}
   <div class="glass panel">${tasks.length?tasks.slice(0,5).map(taskItem).join(''):empty('calendar','План свободен','Назначьте звонок или встречу')}
@@ -33,48 +36,62 @@ export function filterBar(ui){
   const f=ui[ui.tab],filtered=f.mode!=='all'||f.sort!=='newest'||f.owner;
   return `<div class="tools"><div class="search">${icon('search')}<input type="search" aria-label="Поиск" placeholder="${ui.tab===1?'Имя, телефон, заметки':'Сделка, клиент, ответственный'}" value="${esc(f.q)}" id="search"></div>${btn('filter',icon('filter')+(filtered?'<i class="dot"></i>':''),'round','','Фильтры и сортировка')}</div>`;
 }
+const indexes=new WeakMap();
+function indexFor(db){
+  if(indexes.has(db))return indexes.get(db);
+  const clients=new Map(db.clients.map(c=>[c.id,c]));
+  const related=new Map(),text=new Map();
+  for(const d of db.deals){
+    text.set(d,[d.title,d.owner,d.notes,clients.get(d.client)?.name].join(' ').toLowerCase());
+    if(d.archived)continue;
+    if(!related.has(d.client))related.set(d.client,{sum:0,open:false,names:[]});
+    const group=related.get(d.client);
+    group.sum+=d.amount;group.open||=active(d);group.names.push(d.title);
+  }
+  for(const c of db.clients)text.set(c,[c.name,c.phone,c.email,c.notes,c.links,c.address,...(related.get(c.id)?.names||[])].join(' ').toLowerCase());
+  const result={clients,text,related};indexes.set(db,result);return result;
+}
+const compare=new Intl.Collator('ru',{numeric:true});
 export function results(db,ui){
   const f=ui[ui.tab],people=ui.tab===1,q=f.q.trim().toLowerCase(),ar=f.mode==='archive';
-  const clientById=new Map(db.clients.map(c=>[c.id,c]));
-  const related=new Map();
-  for(const d of db.deals.filter(d=>!d.archived)){
-    if(!related.has(d.client))related.set(d.client,[]);
-    related.get(d.client).push(d);
-  }
+  const {clients:clientById,text,related}=indexFor(db);
   const total=a=>a.reduce((s,d)=>s+d.amount,0);
+  const owner=f.owner?.toLowerCase();
   const list=(people?db.clients:db.deals).filter(o=>{
     if(o.archived!==ar)return false;
-    const ds=related.get(o.id)||[];
     if(people){
-      if(f.mode==='active'&&!ds.some(active)||f.mode==='none'&&ds.length)return false;
+      const group=related.get(o.id);
+      if(f.mode==='active'&&!group?.open||f.mode==='none'&&group)return false;
     }else{
       if(!['archive','all'].includes(f.mode)&&(f.mode==='active'?!active(o):o.stage!==f.mode))return false;
-      if(f.owner&&!o.owner.toLowerCase().includes(f.owner.toLowerCase()))return false;
+      if(owner&&!o.owner.toLowerCase().includes(owner))return false;
     }
-    const parts=people?[o.name,o.phone,o.email,o.notes,o.links,o.address,...ds.map(d=>d.title)]:[o.title,o.owner,o.notes,clientById.get(o.client)?.name];
-    return parts.join(' ').toLowerCase().includes(q);
+    return !q||text.get(o).includes(q);
   });
-  const val=o=>people?total(related.get(o.id)||[]):o.amount;
-  list.sort((a,b)=>f.sort==='name'?(a.name||a.title).localeCompare(b.name||b.title,'ru'):f.sort==='amount'?val(b)-val(a):f.sort==='due'?(a.due||'z').localeCompare(b.due||'z'):b.created-a.created);
+  const val=o=>people?related.get(o.id)?.sum||0:o.amount;
+  list.sort((a,b)=>f.sort==='name'?compare.compare(a.name||a.title,b.name||b.title):f.sort==='amount'?val(b)-val(a):f.sort==='due'?(a.due||'z').localeCompare(b.due||'z'):b.created-a.created);
   const n=list.length;
+  const limit=f.limit||24;
+  const more=(remaining,id='')=>remaining>0?btn('moreRows','Показать ещё · '+Math.min(24,remaining),'link add',id):'';
   const count=`<div class="section"><small>${ar?'Архив':f.mode==='all'?'Всего':'Найдено'} · ${n}</small>${people?'':'<b>'+rub(total(list))+'</b>'}</div>`;
   if(!n){
     const filtered=q||f.mode!=='all'||f.owner;
     return count+'<div class="glass">'+(filtered?empty('search','Ничего не найдено','Попробуйте другие условия',btn('reset','Сбросить','soft')):empty(people?'people':'deal',people?'Первый клиент':'Первая сделка',people?'Сохраните контакт и запланируйте звонок':'Укажите клиента, сумму и этап',btn(people?'client':'deal',people?'Добавить клиента':'Создать сделку','primary')) )+'</div>';
   }
-  if(people)return count+'<div class="glass panel">'+list.map(c=>btn('detail',`${avatar(c.name)}<div class="grow"><b>${esc(c.name)}</b><small>${esc(c.phone||c.email||'Нет контактов')}</small></div><div class="end">${rub(val(c))}<small>Сделок · ${related.get(c.id)?.length||0}</small></div>${icon('right',15)}`,'line item',c.id)).join('')+'</div>';
+  if(people)return count+'<div class="glass panel">'+list.slice(0,limit).map(c=>btn('detail',`${avatar(c.name)}<div class="grow"><b>${esc(c.name)}</b><small>${esc(c.phone||c.email||'Нет контактов')}</small></div><div class="end">${rub(val(c))}<small>Сделок · ${related.get(c.id)?.names.length||0}</small></div>${icon('right',15)}`,'line item',c.id)).join('')+more(n-limit)+'</div>';
   const items=ds=>ds.map(d=>dealItem(d,clientById.get(d.client))).join('');
-  if(!ui.board)return count+'<div class="glass panel">'+items(list)+'</div>';
+  if(!ui.board)return count+'<div class="glass panel">'+items(list.slice(0,limit))+more(n-limit)+'</div>';
   return count+'<div class="board">'+Object.entries(stages).map(([k,name])=>{
     const ds=list.filter(d=>d.stage===k);
     if(!ds.length&&f.mode!=='all')return '';
-    return `<section class="glass"><div class="section"><b>${name} · ${ds.length}</b><small>${rub(total(ds))}</small></div>${items(ds)||'<small class="vacant">Нет сделок</small>'}</section>`;
+    const cap=f.columns?.[k]||8;
+    return `<section class="glass"><div class="section"><b>${name} · ${ds.length}</b><small>${rub(total(ds))}</small></div>${items(ds.slice(0,cap))+more(ds.length-cap,k)||'<small class="vacant">Нет сделок</small>'}</section>`;
   }).join('')+'</div>';
 }
 export function profile(db,ui){
   const p=db.prefs,s=ui.session;
   return `<div class="dashboard"><section><div class="glass identity">${avatar(ui.name,ui.avatar)}<h2>${esc(ui.name)}</h2><small>${esc(s?ui.handle+' · '+s.user.email:'Локальный профиль')}</small>
-  <div class="streak-label"><i>✦</i> Серия ATLANT <atlant-streak></atlant-streak></div>
+  <div class="streak-label"><atlant-streak></atlant-streak></div>
   ${btn('prefs',icon('edit',16)+'Настроить','soft')}</div>
   ${title('ATLANT ID')}<div class="glass panel">
   ${s?row('sync','cloud','Синхронизация',ui.status)+row('localImport','download','Добавить записи с устройства')+row('logout','exit','Выйти из CRM'):row('login','cloud','Войти в ATLANT ID')+row('connect','user','Использовать открытый ATLANT ID')}
@@ -84,7 +101,7 @@ export function profile(db,ui){
   </div>${title('Управление данными')}<div class="glass panel">
   ${row('export','download','Экспорт','JSON')}${row('import','upload','Импорт','JSON')}</div>
   <p class="hint">Архив доступен в фильтрах клиентов и сделок. Восстановление из JSON добавляет записи без замены базы.</p>
-  <div class="version">ATLANT CRM &nbsp; / &nbsp; 1.0.1</div></section></div>`;
+  <div class="version">ATLANT CRM &nbsp; / &nbsp; 1.0.2</div></section></div>`;
 }
 export function page(db,ui){
   if(!ui.tab)return home(db,ui);

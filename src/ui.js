@@ -4,7 +4,7 @@ const paths={
  people:'M15 20v-1a6 5 0 0 0-12 0v1 M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M16 4q6 3 0 6 M18 14q4 1 4 6',
  deal:'M3 7h18v13H3Z M9 7V4h6v3 M3 11q9 4 18 0 M12 12v3',
  user:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21a8 7 0 0 1 16 0',
- plus:'M5 12h14M12 5v14',close:'M6 6l12 12M18 6 6 18',right:'M9 5l7 7-7 7',
+ down:'M6 9l6 6 6-6',plus:'M4 12h16M12 4v16',close:'M6 6l12 12M18 6 6 18',right:'M9 5l7 7-7 7',
  arrow:'M6 18 18 6H7M18 6v11',calendar:'M4 5h16v16H4Z M8 3v4M16 3v4M4 10h16 M8 14h2 M14 14h2 M8 17h2',
  check:'M5 12l5 5L20 6',clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v5l3 2',
  search:'M18 10.5A7.5 7.5 0 1 1 3 10.5a7.5 7.5 0 1 1 15 0 M16 16l5 5',
@@ -23,10 +23,22 @@ export const small=(act,ico,label,id='')=>btn(act,icon(ico),'round',id,label);
 export const row=(act,ico,title,value='',id='')=>btn(act,`${icon(ico)}<span>${esc(title)}</span><small>${esc(value)}</small>${icon('right',15)}`,'row',id);
 export const initials=name=>esc((name||'А').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase());
 export const avatar=(name,src)=>`<span class="avatar">${photo(src)?'<img alt="" src="'+esc(src)+'">':initials(name)}</span>`;
-export const field=(title,key,value='',type='text',extra='')=>`<label>${title}<input name="${key}" type="${type}" value="${esc(value)}" maxlength="250" ${extra}></label>`;
-export const area=(title,key,value='')=>`<label>${title}<textarea rows="3" maxlength="10000" name="${key}">${esc(value)}</textarea></label>`;
-export const select=(title,key,options,value='',extra='')=>`<label>${title}<select name="${key}" ${extra}>${Object.entries(options).map(([v,t])=>`<option value="${esc(v)}" ${value===v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
-export const when=d=>!d?'':d===day()?'Сегодня':new Date(d+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short',...(d.slice(0,4)!==day().slice(0,4)?{year:'numeric'}:{})});
+const shortDate=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short'});
+const longDate=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric'});
+export function when(d){
+  if(!d)return '';
+  const now=day();
+  if(d===now)return 'Сегодня';
+  return (d.slice(0,4)===now.slice(0,4)?shortDate:longDate).format(new Date(d+'T12:00:00'));
+}
+export const dateText=value=>value?longDate.format(new Date(value+'T12:00:00')):'Выберите дату';
+export function field(title,key,value='',type='text',extra=''){
+  const picker=type==='file'||type==='date';
+  const face=picker?`<span class="picker-face" aria-hidden="true"><span>${type==='date'?dateText(value):'Выберите файл'}</span>${icon(type==='date'?'calendar':'upload',17)}</span>`:'';
+  return `<label class="field"><span>${title}</span><span class="control${picker?' picker':''}">${face}<input name="${key}" type="${type}" value="${esc(value)}" maxlength="250" ${extra}></span></label>`;
+}
+export const area=(title,key,value='')=>`<label class="field"><span>${title}</span><textarea rows="2" maxlength="10000" name="${key}">${esc(value)}</textarea></label>`;
+export const select=(title,key,options,value='',extra='')=>`<label class="field"><span>${title}</span><span class="control dropdown"><select name="${key}" ${extra}>${Object.entries(options).map(([v,t])=>`<option value="${esc(v)}" ${value===v?'selected':''}>${esc(t)}</option>`).join('')}</select>${icon('down',17)}</span></label>`;
 export const empty=(ico,title,detail,cta='')=>`<div class="empty">${icon(ico,26)}<strong>${title}</strong><small>${detail}</small>${cta}</div>`;
 export const tag=d=>`<span class="tag s-${d.stage}">${stages[d.stage]}</span>`;
 export const title=(text,action='')=>`<div class="section"><h2>${text}</h2>${action}</div>`;

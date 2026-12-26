@@ -42,7 +42,11 @@ for(const engine of [chromium,webkit]){
 
   await has('Здесь будет история');await fits();
   console.log(engine.name(),'boot');
-  await has('1 день подряд');await shot('home');
+  await p.waitForFunction(()=>document.querySelector('.streak-pill atlant-streak')?.textContent==='1');
+  await shot('home');
+  await has('Статистика');
+  assert.equal(await p.locator('.streak-pill svg').count(),1);
+  assert.equal(await p.locator('.plot').getAttribute('aria-valuemax'),'7');
   if(mobile){
     for(const width of [320,360,375,390,430]){
       await p.setViewportSize({width,height:844});await fits();
@@ -57,7 +61,10 @@ for(const engine of [chromium,webkit]){
   assert.equal(await p.locator('nav [aria-current=page]').getAttribute('data-id'),'0');
   await click('task');assert.equal(await p.locator('form [name=due]').isVisible(),false);
   await fill('title','Тест задачи');await p.locator('[name=due]').waitFor();await shot('task');
-  await p.locator('.step-controls button').last().click();await p.locator('form [name=client]').waitFor();await click('close');
+  await fill('due','2027-02-01');
+  assert.match(await p.locator('.picker-face').first().textContent(),/2027/);
+  assert.ok(await p.evaluate(()=>[...document.querySelectorAll('dialog .control')].filter(el=>el.offsetWidth).every(el=>el.offsetHeight===43 && el.clientWidth===document.querySelector('dialog .body').clientWidth)));
+  await p.locator('form [name=client]').waitFor();await click('close');
   await click('goal');await fill('target','50000');await p.setViewportSize({width:360,height:390});await wait(300);
   const bounds=await p.locator('dialog').boundingBox();
   assert.ok(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=360.5&&bounds.y+bounds.height<=391);
@@ -73,12 +80,25 @@ for(const engine of [chromium,webkit]){
   await click('close');await p.setViewportSize(mobile?{width:390,height:844}:{width:1366,height:850});
   await p.evaluate(()=>localStorage.setItem('atlant_crm_v3_leads',JSON.stringify([{name:'Перенос',price:100,status:'process',nextContact:'2026-12-12'}])));
   await p.reload();await has('Связаться');await click('toggle');await has('План свободен');
-  await tab(1);await has('Перенос');await click('client','#action');assert.equal(await p.locator('[name=phone]').isVisible(),false);await fill('name','Студия <North>');await fill('phone','12345');await save();
+  await tab(1);await has('Перенос');await click('client','#action');assert.equal(await p.locator('[name=phone]').isVisible(),false);await fill('name','Студия <North>');await fill('phone','12345');await shot('client');
+  await p.locator('.step-controls button').first().click();
+  assert.equal(await p.inputValue('input[name=name]'),'Студия <North>');await save();
   await p.locator('#search').fill('12345');await click('detail');await click('contact');await fill('text','Встреча в среду');await save();
   await click('detail');await has('Встреча в среду');await click('newDeal');await fill('title','Аудит');await p.locator('form [name=client]').waitFor();await p.locator('.step-controls button').last().click();await fill('amount','12500,50');
   await p.selectOption('form [name=stage]','won');await save();
   await tab(0);assert.equal(await p.locator('.history .line').count(),3);await click('expand');assert.ok(await p.locator('.history .line').count()>3);await click('expand');
   assert.ok((await p.locator('.hero strong').textContent()).replace(/\s/g,'').includes('12500,5'));
+  assert.match((await p.locator('#chart-value').textContent()).replace(/\s/g,''),/12500,5/);
+  await p.locator('.plot').press('Home');assert.equal(await p.locator('.plot').getAttribute('aria-valuenow'),'1');
+  await p.locator('.plot').press('Escape');await shot('chart');
+  await p.locator('[data-act=metric][data-id=orders]').click();
+  assert.equal(await p.locator('#chart-value').textContent(),'2');
+  await p.locator('[data-act=period][data-id="30"]').click();
+  assert.equal(await p.locator('.plot rect').count(),30);
+  await p.locator('[data-act=period][data-id="12"]').click();
+  assert.equal(await p.locator('.plot rect').count(),12);
+  await click('report');await has('Средний чек');assert.equal(await p.locator('dialog .breakdown').count(),6);
+  await shot('report');await click('close');
   await click('goal');await fill('target','25000');await save();await has('50%');
   await tab(2);await fits();await click('list');await has('Аудит');await click('filter');await p.selectOption('[name=mode]','won');await save();
   assert.equal(await p.locator('#results .item').count(),1);

@@ -37,3 +37,25 @@ assert.equal((await exchange(state,'1','test')).conflict,true);
 assert.equal((await exchange({...state,dirty:false},'1','test')).next.rev,1);
 assert.equal(writes,1);
 console.log('model, migration, validation, icons, cloud conflict OK');
+
+import {series} from '../src/analytics.js';
+const analytics=blank();
+const created=new Date(2026,11,26,0,10).getTime();
+analytics.clients.push({created},{created,archived:true});
+analytics.deals.push(
+ {stage:'won',amount:3545,paid:'2026-12-26',created},
+ {stage:'won',amount:1100,paid:'2026-12-20',created},
+ {stage:'won',amount:5000,paid:'2026-12-19',created},
+ {stage:'lost',amount:30000,created},
+ {stage:'work',amount:20000,created},
+ {stage:'won',amount:98765,paid:'2026-12-26',created,archived:true}
+);
+const week=series(analytics,7,'2026-12-26');
+assert.deepEqual(week.totals,{customers:1,orders:5,income:4645,paid:2});
+assert.equal(week.points[0].income,1100);
+assert.deepEqual(week.distribution.work,{sum:20000,count:1});
+assert.equal(series(analytics,30,'2026-12-26').totals.income,9645);
+assert.equal(series(analytics,12,'2027-01-03').points[10].income,9645);
+assert.equal(series(analytics,12,'2027-01-31').points[0].date,'2026-02');
+assert.equal(series(analytics,7,'2028-03-01').points[5].date,'2028-02-29');
+console.log('Report periods, leap day, stage totals, paid dates and archived records OK');

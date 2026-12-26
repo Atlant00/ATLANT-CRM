@@ -63,7 +63,7 @@ export async function archive(ctx,id){
 }
 export function filters({ui,sheet,render}){
   const f=ui[ui.tab],people=ui.tab===1;
-  sheet('Фильтры и сортировка',select('Показать','mode',{all:'Все',active:people?'С активными сделками':'Активные',...(people?{none:'Без сделок'}:stages),archive:'Архив'},f.mode)+select('Сортировка','sort',{newest:'Сначала новые',name:'По алфавиту',amount:'По убыванию суммы',...(!people?{due:'Ближайший срок'}:{})},f.sort)+(!people?field('Ответственный','owner',f.owner):'')+btn('reset','Сбросить','soft'),v=>{Object.assign(f,v);render()},'Применить');
+  sheet('Фильтры и сортировка',select('Показать','mode',{all:'Все',active:people?'С активными сделками':'Активные',...(people?{none:'Без сделок'}:stages),archive:'Архив'},f.mode)+select('Сортировка','sort',{newest:'Сначала новые',name:'По алфавиту',amount:'По убыванию суммы',...(!people?{due:'Ближайший срок'}:{})},f.sort)+(!people?field('Ответственный','owner',f.owner):'')+btn('reset','Сбросить','soft'),v=>{Object.assign(f,v);delete f.columns;delete f.limit;render()},'Применить');
 }
 export function settings({db,sheet,change}){
   sheet('Профиль CRM',field('Имя в CRM','name',db.prefs.name)+field('Аватар до 1 МБ','image','','file','accept="image/png,image/jpeg,image/webp"')+'<label class="inline"><input type="checkbox" name="clear">Сбросить аватар CRM</label>',async f=>{

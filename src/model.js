@@ -9,7 +9,8 @@ export function money(value){
   if(!/^\d{1,11}(\.\d{1,2})?$/.test(n)) throw Error('Введите сумму в рублях, например 12500,50');
   return Math.round(Number(n)*100);
 }
-export const rub = n => (n/100).toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽';
+const currency=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
+export const rub=n=>currency.format(n/100)+' ₽';
 export const blank = () => ({version:1, clients:[], deals:[], tasks:[], events:[],
   prefs:{name:'',avatar:'',target:0,lite:false},legacy:false});
 export function stats(db,today=day()){
