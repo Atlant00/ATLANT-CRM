@@ -28,9 +28,9 @@ export function when(d){
   if(!d)return '';
   const now=day();
   if(d===now)return 'Сегодня';
-  return (d.slice(0,4)===now.slice(0,4)?shortDate:longDate).format(new Date(d+'T12:00:00')).replace(/[а-яё]+/giu,w=>w[0].toUpperCase()+w.slice(1));
+  return (d.slice(0,4)===now.slice(0,4)?shortDate:longDate).format(new Date(d+'T12:00:00')).replace(/[а-яё]{2,}/giu,w=>w[0].toUpperCase()+w.slice(1));
 }
-export const dateText=value=>value?longDate.format(new Date(value+'T12:00:00')).replace(/[а-яё]+/giu,w=>w[0].toUpperCase()+w.slice(1)):'Выберите дату';
+export const dateText=value=>value?longDate.format(new Date(value+'T12:00:00')).replace(/[а-яё]{2,}/giu,w=>w[0].toUpperCase()+w.slice(1)):'Выберите дату';
 export function field(title,key,value='',type='text',extra=''){
   const picker=type==='file'||type==='date';
   const face=picker?`<span class="picker-face" aria-hidden="true"><span>${type==='date'?dateText(value):'Выберите файл'}</span>${icon(type==='date'?'calendar':'upload',17)}</span>`:'';
