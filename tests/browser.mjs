@@ -36,7 +36,7 @@ for(const engine of [chromium,webkit]){
   const bytes=await p.screenshot({type:'jpeg',quality:68});
   for(const s of bytes.toString('base64').match(/.{1,3500}/g))console.log('PREVIEW_'+label+' '+s);
  };
- const has=s=>p.getByText(s,{exact:false}).first().waitFor();
+ const has=s=>p.getByText(s,{exact:false}).filter({visible:true}).first().waitFor();
  const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  try{
   await p.goto('http://127.0.0.1:8765/ATLANT-CRM/');
@@ -98,7 +98,7 @@ for(const engine of [chromium,webkit]){
   await click('close');await p.setViewportSize(mobile?{width:390,height:844}:{width:1366,height:850});
   await p.evaluate(()=>localStorage.setItem('atlant_crm_v3_leads',JSON.stringify([{name:'Перенос',price:100,status:'process',nextContact:'2026-12-12'}])));
   await p.reload();await has('Связаться');await click('toggle');await has('План свободен');
-  await tab(1);await has('Перенос');await click('client','#action');assert.equal(await p.locator('[name=phone]').isVisible(),false);await next();await fill('name','Студия <North>');await fill('phone','12345');await shot('client');
+  await tab(1);await p.locator('#results-1').getByText('Перенос',{exact:true}).waitFor();await click('client','#action');assert.equal(await p.locator('[name=phone]').isVisible(),false);await next();await fill('name','Студия <North>');await fill('phone','12345');await shot('client');
   await p.locator('.step-controls button').first().click();
   assert.equal(await p.inputValue('input[name=name]'),'Студия <North>');await save();
   await p.locator('#search-1').fill('12345');await click('detail');await click('contact');await next();await fill('text','Встреча в среду');await save();
