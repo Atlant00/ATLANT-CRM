@@ -18,11 +18,17 @@ export const rub=n=>{
 export const blank = () => ({version:1, clients:[], deals:[], tasks:[], events:[],
   prefs:{name:'',avatar:'',target:0,lite:false},legacy:false});
 export function stats(db,today=day()){
-  const deals=db.deals.filter(d=>!d.archived);
-  const open=deals.filter(active);
-  const paid=deals.filter(d=>d.stage==='won'&&d.paid.slice(0,7)===today.slice(0,7));
-  const sum=ds=>ds.reduce((a,d)=>a+d.amount,0);
-  return {customers:db.clients.filter(c=>!c.archived).length,open:open.length,portfolio:sum(open),revenue:sum(paid),paid:paid.length};
+  const month=today.slice(0,7);
+  let customers=0,open=0,portfolio=0,revenue=0,paid=0;
+  for(const c of db.clients)if(!c.archived)customers++;
+  for(const d of db.deals){
+    if(d.archived)continue;
+    if(active(d)){open++;portfolio+=d.amount}
+    else if(d.stage==='won'&&d.paid<=today&&d.paid.startsWith(month)){
+      paid++;revenue+=d.amount;
+    }
+  }
+  return {customers,open,portfolio,revenue,paid};
 }
 export function note(db,title,client='',kind='event'){
   db.events.unshift({id:uid(),title,client,kind,at:Date.now()});
@@ -93,8 +99,13 @@ export function merge(db,incoming){
 export function csv(db){
   const cell=v=>{let s=String(v??'');if(/^\s*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
   const rows=[['Клиент','Телефон','Почта','Сделка','Этап','Рубли','Срок','Оплата','Ответственный','Архив']];
+  const byClient=new Map();
+  for(const d of db.deals){
+    if(!byClient.has(d.client))byClient.set(d.client,[]);
+    byClient.get(d.client).push(d);
+  }
   for(const c of db.clients){
-    const related=db.deals.filter(d=>d.client===c.id);
+    const related=byClient.get(c.id)||[];
     for(const d of related.length?related:[null])rows.push([c.name,c.phone,c.email,d?.title,d?stages[d.stage]:'',d?(d.amount/100).toFixed(2).replace('.',','):'',d?.due,d?.paid,d?.owner,d?.archived||c.archived?'Да':'']);
   }
   return '\uFEFF'+rows.map(r=>r.map(cell).join(';')).join('\r\n');

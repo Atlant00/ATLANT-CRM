@@ -1,4 +1,4 @@
-import {day,merge,money,note,unpack,validate} from './model.js';
+import {active,day,merge,money,note,unpack,validate} from './model.js';
 import {chartInteraction,report,updateChart} from './analytics.js';
 import {btn,esc,icon,row,small,field,area,dateText,avatar,download,tabs} from './ui.js';
 import {page,results,historyRows,agenda,initialRows,initialCards,pageSize} from './views.js';
@@ -24,7 +24,7 @@ const calendar=new Intl.DateTimeFormat('ru-RU',{weekday:'long',day:'numeric',mon
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let visiblePanel,previousData,previousDay,previousAvatar,previousName,selected=-1;
 function signature(view){
-  if(!view.tab)return [view.metric,view.period,!!view.expanded].join(':');
+  if(!view.tab)return [view.metric,view.period,!!view.expanded,view.historyLimit||30].join(':');
   if(view.tab===3)return [view.name,view.handle].join(':');
   return JSON.stringify([view.tab===2&&view.board,view[view.tab]]);
 }
@@ -190,6 +190,16 @@ function change(edit){
   return serial(async()=>{
     const draft=structuredClone(state.data);
     edit(draft);
+    // Do not reopen work under a client hidden by the archive.
+    const archived=new Set(draft.clients.filter(c=>c.archived).map(c=>c.id));
+    if(archived.size){
+      const blocked=(item)=>!item.archived&&archived.has(item.client);
+      const oldClients=new Set(state.data.clients.filter(c=>c.archived).map(c=>c.id));
+      for(const [key,open] of [['tasks',t=>!t.done],['deals',active]]){
+        const previous=new Set(state.data[key].filter(t=>!t.archived&&oldClients.has(t.client)&&open(t)).map(t=>t.id));
+        if(draft[key].some(t=>blocked(t)&&open(t)&&!previous.has(t.id)))throw Error('Сначала восстановите клиента из архива');
+      }
+    }
     state=await write(key,{...state,data:draft,dirty:!!ui.session});
     if(ui.session)ui.status=conflict?'Конфликт':'В очереди';
     modal.close();render();toast('Сохранено');schedule();
@@ -198,7 +208,7 @@ function change(edit){
 // The network never holds the local write queue. Reconcile only the snapshot we sent.
 let syncing=false;
 async function sync(manual=false){
-  if(!ui.session||modal.open||syncing)return;
+  if(!ui.session||modal.open||syncing||(!manual&&conflict))return;
   syncing=true;
   const snapshot=state;
   let retry=false;

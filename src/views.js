@@ -1,4 +1,4 @@
-import {chart} from './analytics.js';
+import {chart,series} from './analytics.js';
 import {active,day,stats,rub,stages} from './model.js';
 import {avatar,btn,empty,esc,icon,initials,row,small,tag,title,when} from './ui.js';
 export const taskItem=t=>`<div class="task line">${btn('toggle',t.done?icon('check',15):'','tick '+(t.done?'done':''),t.id,t.done?'Открыть задачу':'Завершить задачу')}${btn('task',`<span>${esc(t.title)}</span><small>${!t.done&&t.due<day()?'Просрочено · ':''}${when(t.due)}</small>`,'grow',t.id)}</div>`;
@@ -10,9 +10,10 @@ export function agenda(db){
   return btn('task',icon('plus')+'Новая задача','primary')+list.map(taskItem).join('');
 }
 export const dealItem=(d,c)=>btn('deal',`<div class="grow"><b>${esc(d.title)}</b><small>${esc(c?.name)}${d.owner?' · '+esc(d.owner):''}</small>${d.due?'<small>'+(!d.archived&&active(d)&&d.due<day()?'Просрочено · ':'Срок · ')+when(d.due)+'</small>':''}</div><div class="end"><b>${rub(d.amount)}</b>${tag(d)}</div>`,'line item',d.id);
+const monthFormat=new Intl.DateTimeFormat('ru',{month:'long'});
 function hero(m,target){
   const pct=target?Math.min(100,100*m.revenue/target):0;
-  return btn('goal',`<div class="heroInfo"><div class="eyebrow">Выручка · ${new Date().toLocaleString('ru',{month:'long'}).replace(/[а-яё]+/giu,w=>w[0].toUpperCase()+w.slice(1))}</div><strong>${rub(m.revenue)}</strong><span>${target?'Цель '+rub(target):'Задать цель '+icon('arrow',15)}</span></div>
+  return btn('goal',`<div class="heroInfo"><div class="eyebrow">Выручка · ${monthFormat.format(new Date()).replace(/[а-яё]+/giu,w=>w[0].toUpperCase()+w.slice(1))}</div><strong>${rub(m.revenue)}</strong><span>${target?'Цель '+rub(target):'Задать цель '+icon('arrow',15)}</span></div>
   ${target?`<div class="meter"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="44" pathLength="100" stroke-dasharray="${pct} 100"/></svg><b>${Math.floor(pct)+'%'}</b></div>`:''}`,'glass hero');
 }
 export function historyRows(db,ui){
@@ -21,18 +22,27 @@ export function historyRows(db,ui){
     (ui.expanded&&db.events.length>count?btn('moreHistory','Показать ещё','link add'):'')
 }
 function home(db,ui){
-  const m=stats(db),tasks=tasksOf(db).filter(t=>!t.done);
+  const m=stats(db),tasks=[];
+  // Only the five closest outstanding tasks are shown on the dashboard.
+  for(const t of db.tasks){
+    if(t.archived||t.done)continue;
+    const pos=tasks.findIndex(a=>a.due>t.due);
+    if(pos>=0)tasks.splice(pos,0,t);
+    else if(tasks.length<5)tasks.push(t);
+    if(tasks.length>5)tasks.pop();
+  }
+  const {distribution}=series(db,ui.period);
   const kpi=(a,i,label,n)=>btn(a,`<div>${icon(i)}${n<1000?icon('arrow',16):''}</div><strong>${n}</strong><small>${label}</small>`,'glass kpi');
   const summary=Object.entries(stages).slice(0,3).map(([k,label])=>{
-    const ds=db.deals.filter(d=>!d.archived&&d.stage===k);
-    return btn('stage',`<span>${label}</span><b>${ds.length}</b><small>${rub(ds.reduce((s,d)=>s+d.amount,0))}</small>`,'',k);
+    const group=distribution[k];
+    return btn('stage',`<span>${label}</span><b>${group.count}</b><small>${rub(group.sum)}</small>`,'',k);
   }).join('');
   return `<div class="dashboard"><section>${hero(m,db.prefs.target)}
   <div class="pair">${kpi('peopleTab','people','Клиенты',m.customers)}${kpi('openTab','deal','Активные сделки',m.open)}</div>
   <div id="statistics">${chart(db,ui)}</div>
   ${title('Воронка',btn('openTab',rub(m.portfolio)+icon('right',14),'link'))}<div class="glass summary">${summary}</div></section>
   <section>${title('Ближайшие дела',btn('agenda','Все '+icon('right',14),'link'))}
-  <div class="glass panel">${tasks.length?tasks.slice(0,5).map(taskItem).join(''):empty('calendar','План свободен','Назначьте звонок или встречу')}
+  <div class="glass panel">${tasks.length?tasks.map(taskItem).join(''):empty('calendar','План свободен','Назначьте звонок или встречу')}
   ${btn('task',icon('plus',18)+'Добавить задачу','link add')}</div>
   ${title('Последние действия',db.events.length>3?btn('expand',ui.expanded?'Свернуть':'Показать ещё','link more'):'')}
   <div class="glass panel history">${historyRows(db,ui)||empty('pulse','Здесь будет история','Начните с первого клиента',btn('client','Добавить клиента','soft'))}</div></section></div>`;
@@ -112,8 +122,10 @@ export function results(db,ui,patch=null){
   if(people)return count+'<div class="glass panel">'+list.slice(0,limit).map(c=>clientRow(c,related)).join('')+more(n-limit)+'</div>'; 
   const items=ds=>ds.map(d=>dealItem(d,clientById.get(d.client))).join('');
   if(!ui.board)return count+'<div class="glass panel">'+items(list.slice(0,limit))+more(n-limit)+'</div>';
+  const columns=Object.fromEntries(Object.keys(stages).map(key=>[key,[]]));
+  for(const d of list)columns[d.stage].push(d);
   return count+'<div class="board">'+Object.entries(stages).map(([k,name])=>{
-    const ds=list.filter(d=>d.stage===k);
+    const ds=columns[k];
     if(!ds.length&&f.mode!=='all')return '';
     const cap=f.columns?.[k]||initialCards;
     return `<section class="glass"><div class="section"><b>${name} · ${ds.length}</b><small>${rub(total(ds))}</small></div>${items(ds.slice(0,cap))+more(ds.length-cap,k)||'<small class="vacant">Нет сделок</small>'}</section>`;

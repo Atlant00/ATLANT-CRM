@@ -28,7 +28,7 @@ try{
     await write('guest',{data:db,dirty:false,v:0,rev:0});
    });
    await p.reload();await p.locator('.chart').waitFor();
-   if(engine===webkit){
+   if(engine===webkit&&process.env.PREVIEW==='1'){
     await wait(360);
     const bytes=await p.screenshot({type:'jpeg',quality:72,scale:'css'});
     for(const s of bytes.toString('base64').match(/.{1,3500}/g))console.log('PREVIEW_sample '+s);

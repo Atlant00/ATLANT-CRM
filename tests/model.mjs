@@ -18,6 +18,9 @@ assert.deepEqual(stats(db),{customers:2,open:1,portfolio:31591,revenue:0,paid:0}
 Object.assign(db.deals[0],{stage:'won',paid:'2026-12-01'});
 assert.equal(stats(db,'2026-12-31').revenue,31591);
 assert.equal(stats(db,'2027-01-01').revenue,0);
+const later={...db,deals:[{...db.deals[0],paid:'2026-12-25'}]};
+assert.equal(stats(later,'2026-12-24').revenue,0);
+assert.equal(stats(later,'2026-12-25').revenue,31591);
 assert.throws(()=>unpack([null]));
 assert.throws(()=>validate({...db,clients:[]}));
 assert.throws(()=>validate({...db,clients:[...db.clients,db.clients[0]]}));
