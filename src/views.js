@@ -144,7 +144,7 @@ export function profile(db,ui){
   </div>${title('Управление данными')}<div class="glass panel">
   ${row('export','download','Экспорт','JSON')}${row('import','upload','Импорт','JSON')}</div>
   <p class="hint">Архив доступен в фильтрах клиентов и сделок. Восстановление из JSON добавляет записи без замены базы.</p>
-  <div class="version">ATLANT CRM &nbsp; / &nbsp; 1.0.6</div></section></div>`;
+  <div class="version">ATLANT CRM &nbsp; / &nbsp; 1.0.7</div></section></div>`;
 }
 export function page(db,ui){
   if(!ui.tab)return home(db,ui);
