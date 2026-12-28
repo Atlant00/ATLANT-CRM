@@ -97,3 +97,8 @@ dialog:has(.client-detail){max-height:min(460px,68dvh,calc(var(--visible,100dvh)
 .record-actions .delete-action{color:#ff8585;border-color:#ff85853b}
 dialog.editor:has(.record-actions--deal){height:330px}
 .record-actions--deal{order:-1}
+
+/* Explicit PWA update, available at the bottom of every tab. */
+.update-footer{display:flex;justify-content:center;margin:26px 0 6px}
+.update-button{display:inline-flex;justify-content:center;align-items:center;min-height:44px;width:min(100%,320px);padding:10px 20px;border:1px solid #fff;border-radius:99px;background:transparent;color:#fff;font-size:14px;font-weight:580;text-align:center}
+.update-button:disabled{opacity:.55}
