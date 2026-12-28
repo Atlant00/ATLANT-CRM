@@ -144,10 +144,10 @@ export function profile(db,ui){
   </div>${title('Управление данными')}<div class="glass panel">
   ${row('export','download','Экспорт','JSON')}${row('import','upload','Импорт','JSON')}</div>
   <p class="hint">Архив доступен в фильтрах клиентов и сделок. Восстановление из JSON добавляет записи без замены базы.</p>
-  <div class="version">ATLANT CRM &nbsp; / &nbsp; 1.0.8</div></section></div>`;
+  <div class="version">ATLANT CRM &nbsp; / &nbsp; 1.0.9</div></section></div>`;
 }
 export function page(db,ui){
-  const footer='<div class="update-footer">'+btn('installUpdate','Установить обновление','update-button')+'</div>';
+  const footer='<div class="update-footer" hidden>'+btn('installUpdate','Установить обновление','update-button')+'</div>';
   if(!ui.tab)return home(db,ui)+footer;
   if(ui.tab===3)return profile(db,ui)+footer;
   return (ui.tab===2?`<div class="seg">${btn('board','Воронка',ui.board?'on':'')}${btn('list','Список',!ui.board?'on':'')}</div>`:'')+filterBar(ui)+'<section id="results-'+ui.tab+'">'+results(db,ui)+'</section>'+footer;
