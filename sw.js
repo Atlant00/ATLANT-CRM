@@ -1,4 +1,4 @@
-const cacheName='atlant-crm-shell-1.0.8-1';
+const cacheName='atlant-crm-shell-1.0.9-1';
 const assets=[
   "src/analytics.js",
   "styles/analytics.css",
