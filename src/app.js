@@ -12,6 +12,7 @@ const freshFilter=()=>({q:'',sort:'newest',mode:'all',owner:''});
 form.addEventListener('fieldchange',resizeSheet);
 const ui={tab:0,period:7,metric:'income',board:true,1:freshFilter(),2:freshFilter(),status:'На устройстве'};
 let state,key,account={},timer,handler,saving=false,conflict=null,editing=false,queue=Promise.resolve();
+let updating=false;
 const serial=fn=>{const p=queue.then(fn);queue=p.catch(()=>{});return p};
 function toast(message){
   const el=modal.open?$('#error'):$('#toast');
@@ -40,6 +41,7 @@ function panelFor(view){
   if(panel.sig!==sig){
     panel.recent=new Map();
     panel.node.innerHTML=page(state.data,view);
+    paintUpdateButton(panel.node);
     panel.sig=sig;
   }
   if(view.tab===3&&panel.status!==view.status){
@@ -282,10 +284,67 @@ function auth(signup){
     else sheet('Подтвердите почту','<p>Откройте ссылку из письма и вернитесь для входа.</p>'+btn('login','Войти','primary'));
   },signup?'Создать':'Войти');
 }
+function paintUpdateButton(root=document){
+  for(const button of root.querySelectorAll('[data-act=installUpdate]')){
+    button.disabled=updating;
+    button.textContent=updating?'Проверяем обновление…':'Установить обновление';
+  }
+}
+function waitForWorker(worker){
+  if(!worker||worker.state==='activated')return Promise.resolve();
+  return new Promise((resolve,reject)=>{
+    const finish=err=>{
+      clearTimeout(timeout);
+      worker.removeEventListener('statechange',check);
+      err?reject(err):resolve();
+    };
+    const check=()=>{
+      if(worker.state==='activated')finish();
+      else if(worker.state==='redundant')finish(Error('Не удалось установить обновление'));
+    };
+    const timeout=setTimeout(()=>finish(Error('Обновление не завершилось. Повторите попытку.')),30000);
+    worker.addEventListener('statechange',check);
+    check();
+  });
+}
+async function installUpdate(){
+  if(updating)return;
+  if(!navigator.onLine)return toast('Для обновления нужен интернет');
+  if(!('serviceWorker' in navigator))return toast('Обновление недоступно в этом браузере');
+  updating=true;paintUpdateButton();
+  try{
+    const registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+    let candidate=registration.installing||registration.waiting;
+    const found=()=>{candidate=registration.installing||candidate};
+    registration.addEventListener('updatefound',found);
+    try{
+      if(registration.active)await registration.update();
+    }finally{
+      registration.removeEventListener('updatefound',found);
+    }
+    const pending=registration.installing||registration.waiting||candidate||registration.active;
+    if(!pending)throw Error('Не удалось проверить обновление');
+    await waitForWorker(pending);
+    // Keep local data and account intact. Do not reload over an open form or sync.
+    const maxWait=Date.now()+20000;
+    while(syncing&&Date.now()<maxWait)await new Promise(r=>setTimeout(r,150));
+    await queue;
+    if(modal.open||saving||editing||syncing){
+      toast('Обновление проверено. Завершите редактирование или синхронизацию и нажмите ещё раз.');
+      return;
+    }
+    location.reload();
+  }catch(err){
+    toast(err.message||'Не удалось проверить обновление');
+  }finally{
+    updating=false;paintUpdateButton();
+  }
+}
 async function act(a,id){
   const db=state.data,ctx={db,ui,sheet,change,render,fresh:()=>state.data};
   switch(a){
     case 'tab':return go(+id);
+    case 'installUpdate':return installUpdate();
     case 'report':return sheet('Статистика',report(db,ui.period));
     case 'period':case 'metric':{
       if(ui.tab!==0||String(ui[a])===id)return;
@@ -418,7 +477,7 @@ async function boot(){
   $('nav').innerHTML=tabs.map(([i,t],idx)=>btn('tab',icon(i)+t,'',idx)).join('');
   liquidDock($('nav'),go);
   render();prepareLists();if(state.warning)toast(state.warning);
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>toast('Офлайн-запуск недоступен'));
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>toast('Офлайн-запуск недоступен'));
   schedule(100);
 }
 boot().catch(err=>{$('#view').textContent='Не удалось открыть хранилище. Данные не удалены. '+err.message;$('#retry').hidden=false});
