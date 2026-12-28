@@ -12,7 +12,8 @@ const freshFilter=()=>({q:'',sort:'newest',mode:'all',owner:''});
 form.addEventListener('fieldchange',resizeSheet);
 const ui={tab:0,period:7,metric:'income',board:true,1:freshFilter(),2:freshFilter(),status:'На устройстве'};
 let state,key,account={},timer,handler,saving=false,conflict=null,editing=false,queue=Promise.resolve();
-let updating=false;
+const CURRENT_BUILD='1.0.9-1';
+let updating=false,updateAvailable=false,lastUpdateCheck=0;
 const serial=fn=>{const p=queue.then(fn);queue=p.catch(()=>{});return p};
 function toast(message){
   const el=modal.open?$('#error'):$('#toast');
@@ -286,9 +287,31 @@ function auth(signup){
 }
 function paintUpdateButton(root=document){
   for(const button of root.querySelectorAll('[data-act=installUpdate]')){
+    button.closest('.update-footer').hidden=!updateAvailable;
     button.disabled=updating;
     button.textContent=updating?'Проверяем обновление…':'Установить обновление';
   }
+}
+function newerBuild(remote,local){
+  const a=remote.split(/[.-]/).map(Number),b=local.split(/[.-]/).map(Number);
+  for(let i=0;i<Math.max(a.length,b.length);i++){
+    if((a[i]||0)!==(b[i]||0))return (a[i]||0)>(b[i]||0);
+  }
+  return false;
+}
+async function checkForUpdate(force=false){
+  if(!navigator.onLine)return;
+  if(!force&&Date.now()-lastUpdateCheck<60000)return;
+  lastUpdateCheck=Date.now();
+  try{
+    const response=await fetch('./sw.js',{cache:'no-store'});
+    if(!response.ok)throw Error('Проверка обновлений недоступна');
+    const source=await response.text();
+    const version=source.match(/atlant-crm-shell-(\\d+\\.\\d+\\.\\d+-\\d+)/)?.[1];
+    if(!version)throw Error('Версия обновления не найдена');
+    updateAvailable=newerBuild(version,CURRENT_BUILD);
+    paintUpdateButton(root);
+  }catch{updateAvailable=false;paintUpdateButton(root)}
 }
 function waitForWorker(worker){
   if(!worker||worker.state==='activated')return Promise.resolve();
@@ -309,6 +332,8 @@ function waitForWorker(worker){
 }
 async function installUpdate(){
   if(updating)return;
+  await checkForUpdate(true);
+  if(!updateAvailable)return toast('Установлена последняя версия');
   if(!navigator.onLine)return toast('Для обновления нужен интернет');
   if(!('serviceWorker' in navigator))return toast('Обновление недоступно в этом браузере');
   updating=true;paintUpdateButton();
@@ -464,9 +489,9 @@ window.addEventListener('storage',e=>{
   if(ui.session?.linked&&e.key==='atlant-id-auth-v2'&&JSON.parse(e.newValue||'null')?.user?.id!==key){cloud.logout().finally(()=>location.reload());return}
   if(e.key==='atlant-crm:session-v1'&&cloud.current()?.user.id!==ui.session?.user.id)location.reload();
 });
-window.addEventListener('online',()=>schedule(200));
+window.addEventListener('online',()=>{schedule(200);checkForUpdate(true)});
 window.addEventListener('offline',()=>{if(ui.session){ui.status='Нет сети';if(ui.tab===3)render()}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state&&!modal.open){render();schedule()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state&&!modal.open){render();schedule();checkForUpdate()}});
 async function boot(){
   ui.session=cloud.current();
   if(ui.session?.linked&&JSON.parse(localStorage.getItem('atlant-id-auth-v2')||'null')?.user?.id!==ui.session.user.id){await cloud.logout();ui.session=null}
@@ -476,7 +501,7 @@ async function boot(){
   if(ui.session){ui.handle=cloud.cachedNumber(key);ui.status='Ожидание'}
   $('nav').innerHTML=tabs.map(([i,t],idx)=>btn('tab',icon(i)+t,'',idx)).join('');
   liquidDock($('nav'),go);
-  render();prepareLists();if(state.warning)toast(state.warning);
+  render();prepareLists();checkForUpdate(true);if(state.warning)toast(state.warning);
   if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>toast('Офлайн-запуск недоступен'));
   schedule(100);
 }
