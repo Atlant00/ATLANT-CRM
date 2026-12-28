@@ -324,6 +324,22 @@ async function act(a,id){
     case 'client':case 'task':case 'deal':return editor(ctx,a,id);
     case 'firstClient':return editor(ctx,'client','','first');
     case 'newDeal':case 'newTask':return editor(ctx,a==='newDeal'?'deal':'task','',id);
+    case 'deleteRecord':{
+      const [type,recordId]=id.split(':');
+      if(type!=='client'&&type!=='deal')return;
+      const collection=type==='client'?'clients':'deals';
+      const item=db[collection].find(x=>x.id===recordId);
+      if(!item)throw Error('Запись не найдена');
+      const linked=type==='client'?db.deals.filter(x=>x.client===recordId).length+db.tasks.filter(x=>x.client===recordId).length:0;
+      return sheet('Подтвердите удаление','<p>Удалить «'+esc(item.name||item.title)+'» навсегда? '+(linked?'Связанные сделки и задачи тоже будут удалены. ':'')+'Это действие нельзя отменить.</p>',()=>change(data=>{
+        data[collection]=data[collection].filter(x=>x.id!==recordId);
+        if(type==='client'){
+          data.deals=data.deals.filter(x=>x.client!==recordId);
+          data.tasks=data.tasks.filter(x=>x.client!==recordId);
+          data.events=data.events.filter(x=>x.client!==recordId);
+        }
+      }),'Удалить');
+    }
     case 'archive':return archive(ctx,id);
     case 'toggle':return change(d=>{const t=d.tasks.find(t=>t.id===id);t.done=!t.done;note(d,(t.done?'Выполнено · ':'Открыто · ')+t.title,t.client)});
     case 'contact':return sheet('История общения',area('Что обсудили','text')+field('Следующий контакт','date','','date'),f=>{
