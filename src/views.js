@@ -147,7 +147,7 @@ export function profile(db,ui){
   <div class="version">ATLANT CRM &nbsp; / &nbsp; 1.0.9</div></section></div>`;
 }
 export function page(db,ui){
-  const footer='<div class="update-footer" hidden>'+btn('installUpdate','Установить обновление','update-button')+'</div>';
+  const footer='<div class="update-footer" style="display:none">'+btn('installUpdate','Установить обновление','update-button')+'</div>';
   if(!ui.tab)return home(db,ui)+footer;
   if(ui.tab===3)return profile(db,ui)+footer;
   return (ui.tab===2?`<div class="seg">${btn('board','Воронка',ui.board?'on':'')}${btn('list','Список',!ui.board?'on':'')}</div>`:'')+filterBar(ui)+'<section id="results-'+ui.tab+'">'+results(db,ui)+'</section>'+footer;
