@@ -102,3 +102,11 @@ dialog.editor:has(.record-actions--deal){height:330px}
 .update-footer{display:flex;justify-content:center;margin:26px 0 6px}
 .update-button{display:inline-flex;justify-content:center;align-items:center;min-height:44px;width:min(100%,320px);padding:10px 20px;border:1px solid #fff;border-radius:99px;background:transparent;color:#fff;font-size:14px;font-weight:580;text-align:center}
 .update-button:disabled{opacity:.55}
+
+/* Client card: muted field labels and readable values. */
+.client-detail .info{display:flex;flex-direction:column;gap:12px}
+.client-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.client-field-label{font-size:12px;font-weight:500;letter-spacing:.01em;color:#a1a1aa}
+.client-field-value{font-size:15px;line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap}
+.client-field-value a{overflow-wrap:anywhere}
+.client-empty{color:#71717a}
