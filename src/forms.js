@@ -5,14 +5,13 @@ import {activity,taskItem,dealItem} from './views.js';
 export function detail(db,c){
   const ds=db.deals.filter(d=>d.client===c.id&&!d.archived);
   const ts=db.tasks.filter(t=>t.client===c.id&&!t.archived&&!t.done);
-  const links=[...c.links.split(/[\s,;]+/),c.fileUrl].filter(Boolean).map(s=>path(s)?`<a href="${esc(path(s))}" target="_blank" rel="noopener noreferrer">${esc(s)}</a>`:esc(s));
-  const digits=c.phone.replace(/[^\d+]/g,'');
+  const links=[...c.links.split(/[\\s,;]+/),c.fileUrl].filter(Boolean).map(s=>path(s)?`<a href="${esc(path(s))}" target="_blank" rel="noopener noreferrer">${esc(s)}</a>`:esc(s));
+  const digits=c.phone.replace(/[^\\d+]/g,'');
   return `<div class="client-detail">
   <div class="record-actions">${btn('client',icon('edit',17)+'Редактировать','soft',c.id)}${btn('deleteRecord','Удалить','soft delete-action','client:'+c.id)}</div>
-  <div class="info">${digits?'<a href="tel:'+digits+'">'+esc(c.phone)+'</a>':esc(c.phone)}
-  ${c.email?'<a href="mailto:'+encodeURIComponent(c.email)+'">'+esc(c.email)+'</a>':''}
-  ${c.address?'<a target="_blank" rel="noopener noreferrer" href="https://yandex.ru/maps/?text='+encodeURIComponent(c.address)+'">'+esc(c.address)+'</a>':''}
-  ${links.join(' ')}${c.file?row('attachment','download',c.file.name,'',c.id):''}<p>${esc(c.notes)}</p></div>
+  <div class="info"><strong>${esc(c.name)}</strong>
+  ${digits?'<a href="tel:'+digits+'">'+esc(c.phone)+'</a>':esc(c.phone)}
+  ${links.join(' ')}</div>
 
   ${title('Сделки',c.archived?'':small('newDeal','plus','Добавить сделку',c.id))}
   ${ds.map(d=>dealItem(d,c)).join('')||'<small>Пока нет сделок</small>'}
