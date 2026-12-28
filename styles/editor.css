@@ -83,3 +83,17 @@ body:has(dialog[open]) nav{visibility:hidden}
 .chart-readout b{text-shadow:none}
 #statistics .chart{contain:layout paint style}
 #results-1 .panel .item,#results-2>.panel .item,.history>.line{contain:layout style}
+
+/* Compact customer card and existing deal editor. */
+dialog:has(.client-detail),dialog.editor:has(.record-actions--deal){width:min(380px,calc(100% - 32px))}
+dialog:has(.client-detail){max-height:min(460px,68dvh,calc(var(--visible,100dvh) - 2*var(--gap)))}
+.client-detail{display:flex;flex-direction:column;gap:8px;min-width:0}
+.client-detail .info{gap:5px}
+.client-detail .section{margin:5px 0 0}
+.client-detail .line{min-height:44px;padding:6px 0}
+.client-detail p:empty,.client-detail .info:empty{display:none}
+.record-actions{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;width:100%;flex:none}
+.record-actions .soft{display:flex;align-items:center;justify-content:center;gap:5px;padding:0 8px;min-width:0;min-height:40px;font-size:13px}
+.record-actions .delete-action{color:#ff8585;border-color:#ff85853b}
+dialog.editor:has(.record-actions--deal){height:330px}
+.record-actions--deal{order:-1}
