@@ -287,7 +287,7 @@ function auth(signup){
 }
 function paintUpdateButton(root=document){
   for(const button of root.querySelectorAll('[data-act=installUpdate]')){
-    button.closest('.update-footer').hidden=!updateAvailable;
+    button.closest('.update-footer').style.display=updateAvailable?'flex':'none';
     button.disabled=updating;
     button.textContent=updating?'Проверяем обновление…':'Установить обновление';
   }
@@ -307,7 +307,7 @@ async function checkForUpdate(force=false){
     const response=await fetch('./sw.js',{cache:'no-store'});
     if(!response.ok)throw Error('Проверка обновлений недоступна');
     const source=await response.text();
-    const version=source.match(/atlant-crm-shell-(\\d+\\.\\d+\\.\\d+-\\d+)/)?.[1];
+    const version=source.match(/atlant-crm-shell-(\d+\.\d+\.\d+-\d+)/)?.[1];
     if(!version)throw Error('Версия обновления не найдена');
     updateAvailable=newerBuild(version,CURRENT_BUILD);
     paintUpdateButton(root);
