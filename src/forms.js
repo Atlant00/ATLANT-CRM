@@ -7,17 +7,19 @@ export function detail(db,c){
   const ts=db.tasks.filter(t=>t.client===c.id&&!t.archived&&!t.done);
   const links=[...c.links.split(/[\s,;]+/),c.fileUrl].filter(Boolean).map(s=>path(s)?`<a href="${esc(path(s))}" target="_blank" rel="noopener noreferrer">${esc(s)}</a>`:esc(s));
   const digits=c.phone.replace(/[^\d+]/g,'');
-  return `<div class="info">${digits?'<a href="tel:'+digits+'">'+esc(c.phone)+'</a>':esc(c.phone)}
+  return `<div class="client-detail">
+  <div class="record-actions">${btn('client',icon('edit',17)+'Редактировать','soft',c.id)}${btn('deleteRecord','Удалить','soft delete-action','client:'+c.id)}</div>
+  <div class="info">${digits?'<a href="tel:'+digits+'">'+esc(c.phone)+'</a>':esc(c.phone)}
   ${c.email?'<a href="mailto:'+encodeURIComponent(c.email)+'">'+esc(c.email)+'</a>':''}
   ${c.address?'<a target="_blank" rel="noopener noreferrer" href="https://yandex.ru/maps/?text='+encodeURIComponent(c.address)+'">'+esc(c.address)+'</a>':''}
   ${links.join(' ')}${c.file?row('attachment','download',c.file.name,'',c.id):''}<p>${esc(c.notes)}</p></div>
-  ${btn('client',icon('edit',17)+'Редактировать','soft',c.id)}
+
   ${title('Сделки',c.archived?'':small('newDeal','plus','Добавить сделку',c.id))}
   ${ds.map(d=>dealItem(d,c)).join('')||'<small>Пока нет сделок</small>'}
   ${title('Задачи',c.archived?'':small('newTask','plus','Добавить задачу',c.id))}
   ${ts.map(taskItem).join('')||'<small>Нет открытых задач</small>'}
   ${title('История',small('contact','plus','Записать контакт',c.id))}
-  ${db.events.filter(e=>e.client===c.id).map(activity).join('')}`;
+  ${db.events.filter(e=>e.client===c.id).map(activity).join('')}</div>`;
 }
 const configs={client:['clients','Новый клиент','Клиент'],deal:['deals','Новая сделка','Сделка'],task:['tasks','Новая задача','Задача']};
 export function editor(ctx,type,id='',link=''){
@@ -31,7 +33,10 @@ export function editor(ctx,type,id='',link=''){
   if(type==='client')html=field('Имя или компания','name',o?.name,'text','required')+field('Телефон','phone',o?.phone,'tel')+field('Электронная почта','email',o?.email,'email')+field('Адрес','address',o?.address)+area('Сайты и соцсети','links',o?.links)+area('Заметки','notes',o?.notes)+field('Ссылка на файл','fileUrl',o?.fileUrl)+field('Прикрепить файл до 1,5 МБ','file','','file')+(o?.file?`<label class="inline"><input name="remove" type="checkbox">Убрать ${esc(o.file.name)}</label>`:'');
   if(type==='deal')html=field('Название','title',o?.title,'text','required')+select('Клиент','client',clients,o?.client||link,'required')+field('Сумма, ₽','amount',o?o.amount/100:'','text','inputmode="decimal" placeholder="0" required')+select('Этап','stage',stages,o?.stage)+`<div id="paid" ${o?.stage==='won'?'':'hidden'}>${field('Дата оплаты','paid',o?.paid||day(),'date','max="'+day()+'"')}</div>`+field('Срок','due',o?.due,'date')+field('Ответственный','owner',o?.owner??(ui.name==='Пользователь'?'':ui.name))+area('Заметки','notes',o?.notes);
   if(type==='task')html=field('Название','title',o?.title,'text','required')+field('Дата','due',o?.due||day(),'date','required')+select('Клиент','client',{'':'Без клиента',...clients},o?.client||link);
-  if(o)html+=btn('archive',icon('archive',16)+(o.archived?'Восстановить':'В архив'),'soft',type+':'+id)+(type!=='task'?btn('deleteRecord','Удалить','soft',type+':'+id):'');
+  if(o){
+    const archiveButton=btn('archive',icon('archive',16)+(o.archived?'Восстановить':'В архив'),'soft',type+':'+id);
+    html+=type==='deal'?'<div class="record-actions record-actions--deal">'+archiveButton+btn('deleteRecord','Удалить','soft delete-action','deal:'+id)+'</div>':archiveButton;
+  }
   sheet(o?edit:create,html,async f=>{
     const item=o?{...o}:{id:uid(),created:Date.now(),archived:false};
     if(type==='client'){
