@@ -40,7 +40,12 @@ global.fetch=async(url,o)=>{
 };
 const res=await exchange(state,'1','test');
 assert.equal(res.next.dirty,false);
-assert.equal((await exchange(state,'1','test')).conflict,true);
+const retry=await exchange(state,'1','test');
+assert.equal(retry.next.dirty,false);
+assert.equal(retry.next.rev,1);
+const divergent=structuredClone(state);
+divergent.data.clients[0].name='Changed offline';
+assert.equal((await exchange(divergent,'1','test')).conflict,true);
 assert.equal((await exchange({...state,dirty:false},'1','test')).next.rev,1);
 assert.equal(writes,1);
 console.log('model, migration, validation, icons, cloud conflict OK');
