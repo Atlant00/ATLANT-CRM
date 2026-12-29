@@ -39,6 +39,8 @@ for(const engine of [chromium,webkit]){
  const has=s=>p.getByText(s,{exact:false}).filter({visible:true}).first().waitFor();
  const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  try{
+     await checkCloudRestore(browser,root)
+
   await p.goto('http://127.0.0.1:8765/ATLANT-CRM/');
 
   await has('Здесь будет история');await fits();
@@ -195,4 +197,47 @@ for(const engine of [chromium,webkit]){
   assert.deepEqual(errors,[]);console.log(engine.name(),'offline and persistence OK');
  }catch(e){console.log((await p.locator('body').innerText()).slice(0,1200));throw e}
  finally{if(server)await stop(server);await browser.close()}
+}
+
+// Fresh browser profile with no app data. Only the ID session survives on the mock server.
+async function checkCloudRestore(browser,base){
+ const ctx=await browser.newContext({serviceWorkers:'block'})
+ try{
+   const page=await ctx.newPage()
+   const id='00000000-0000-4000-8000-000000000057'
+   const taskId='00000000-0000-4000-8000-000000000058'
+   const {blank}=await import('../src/model.js')
+   const payload=blank();payload.prefs.name='Restored'
+   let refreshes=0,unexpectedWrites=0
+   await page.addInitScript(({id,key})=>{
+     const user={id,email:'restore@example.invalid'}
+     localStorage.setItem('atlant-id-auth-v2',JSON.stringify({user,expires_at:1,access_token:'expired',refresh_token:'mock-refresh'}))
+     localStorage.setItem(key,JSON.stringify({user,linked:true,access_token:'expired'}))
+   },{id,key:'atlant-crm:session-v1'})
+   await page.route('https://*.supabase.co/**',async route=>{
+     const req=route.request(),path=new URL(req.url()).pathname
+     const send=json=>route.fulfill({json,headers:{'access-control-allow-origin':'*'}})
+     if(path==='/auth/v1/token'){
+       refreshes++
+       return send({user:{id},access_token:'fresh',refresh_token:'rotated',expires_at:4000000000})
+     }
+     if(path==='/rest/v1/crm_state'){
+       if(req.headers().authorization!=='Bearer fresh')return route.abort()
+       if(req.method()!=='GET')unexpectedWrites++
+       return send([{revision:7,payload}])
+     }
+     if(path==='/rest/v1/rpc/save_workout')unexpectedWrites++
+     return send([])
+   })
+   const reading=page.waitForResponse(r=>new URL(r.url()).pathname==='/rest/v1/crm_state',{timeout:12000})
+   await Promise.all([reading,page.goto(base)])
+   await page.waitForFunction(async ({id,taskId})=>{
+     const store=await import('./src/store.js')
+     const s=await store.read(id)
+     return s?.rev===7&&s.data.prefs.name==='Restored'
+   },{id,taskId},{timeout:12000,polling:200})
+   assert.equal(refreshes,1)
+   assert.equal(unexpectedWrites,0)
+   console.log(browser.browserType().name(),'fresh storage, session rotation and cloud restore OK')
+ }finally{await ctx.close()}
 }
