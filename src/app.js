@@ -12,7 +12,7 @@ const freshFilter=()=>({q:'',sort:'newest',mode:'all',owner:''});
 form.addEventListener('fieldchange',resizeSheet);
 const ui={tab:0,period:7,metric:'income',board:true,1:freshFilter(),2:freshFilter(),status:'На устройстве'};
 let state,key,account={},timer,handler,saving=false,conflict=null,editing=false,queue=Promise.resolve();
-const CURRENT_BUILD='1.0.9-1';
+const CURRENT_BUILD='1.0.9-2';
 let updating=false,updateAvailable=false,lastUpdateCheck=0;
 const serial=fn=>{const p=queue.then(fn);queue=p.catch(()=>{});return p};
 function toast(message){
@@ -174,7 +174,7 @@ function sheet(name,body,cb,ok='Сохранить'){
   modal.scrollTop=0;form.querySelector('header button').focus({preventScroll:true});
 }
 modal.addEventListener('cancel',e=>{if(saving)e.preventDefault()});
-modal.addEventListener('close',()=>{if(!modal.open){handler=null;form.replaceChildren();schedule(500)}});
+modal.addEventListener('close',()=>{if(!modal.open){handler=null;form.replaceChildren();schedule(250)}});
 form.addEventListener('submit',async e=>{
   e.preventDefault();if(!handler||saving||form.querySelector('.save')?.hidden)return;
   const cb=handler,values=Object.fromEntries(new FormData(form));
@@ -183,7 +183,7 @@ form.addEventListener('submit',async e=>{
   try{await cb(values);if(cb===handler)modal.close()}catch(err){fail(err)}
   finally{save.disabled=false;saving=false}
 });
-function schedule(delay=1500){
+function schedule(delay=250){
   clearTimeout(ui.timer);
   if(ui.session&&!conflict)ui.timer=setTimeout(()=>sync(),delay);
 }
@@ -205,7 +205,7 @@ function change(edit){
     }
     state=await write(key,{...state,data:draft,dirty:!!ui.session});
     if(ui.session)ui.status=conflict?'Конфликт':'В очереди';
-    modal.close();render();toast('Сохранено');schedule();
+    modal.close();render();toast(ui.session?'Сохранено на устройстве · отправляем':'Сохранено на устройстве');schedule();
   }).finally(()=>editing=false);
 }
 // The network never holds the local write queue. Reconcile only the snapshot we sent.
